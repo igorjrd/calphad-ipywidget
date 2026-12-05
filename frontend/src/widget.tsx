@@ -7,7 +7,7 @@ import { DatabaseBar } from "./database-bar";
 import { ProgressBar } from "./progress-bar";
 import { ResultsView } from "./results-view";
 import { SystemView } from "./system-view";
-import type { Progress, Result, Send, State } from "./types";
+import type { PlotData, Progress, Result, Send, State } from "./types";
 
 /** Only what we use from the widget model (works in Jupyter and Colab). */
 interface Model {
@@ -44,6 +44,7 @@ function useKernel(model: Model) {
   const [state, setState] = useState<State>(model.get("state"));
   const result = useTrait<Result>(model, "result_data");
   const progress = useTrait<Progress>(model, "progress");
+  const plot = useTrait<PlotData>(model, "plot_data");
   const [pending, setPending] = useState(0);
   const sent = useRef(0);
   const base = useRef<number>(model.get("revision") ?? 0);
@@ -71,11 +72,11 @@ function useKernel(model: Model) {
     },
     [model],
   );
-  return { state, result, progress, send, busy: pending > 0 };
+  return { state, result, plot, progress, send, busy: pending > 0 };
 }
 
 function App({ model }: { model: Model }) {
-  const { state, result, progress, send, busy } = useKernel(model);
+  const { state, result, plot, progress, send, busy } = useKernel(model);
   const [step, setStep] = useState<Step>("system");
   const [asked, setAsked] = useState(false);
   // Either waiting for the kernel to answer or computing in its thread.
@@ -147,7 +148,7 @@ function App({ model }: { model: Model }) {
         <AnalysisView state={state} send={send} />
       </div>
       <div hidden={step !== "results"}>
-        <ResultsView state={state} send={send} result={result} />
+        <ResultsView plot={plot} state={state} send={send} result={result} />
       </div>
 
       {running && (

@@ -7,7 +7,7 @@ Widget for Google Colab and Jupyter that makes
 Current state: system definition (database, elements, phases) and four analyses:
 
 * **One Axis:** equilibrium of an alloy as a function of temperature (pycalphad's
-  `StepStrategy`);
+  `StepStrategy`), with thermodynamic properties and plots with free axes;
 * **Scheil:** phases formed along solidification without diffusion in the solid
   ([`scheil`](https://scheil.readthedocs.io) package), with equilibrium solidification as a
   reference;
@@ -93,6 +93,49 @@ from pycalphad_widgets.backends.pycalphad_backend import PycalphadBackend
 
 CalphadWidget("my.tdb", backend=PycalphadBackend(check_stability=False))
 ```
+
+## Properties and free axes (One Axis)
+
+The **Custom plot** view chooses what goes on each axis. There are ready-made y axes
+(enthalpy, heat capacity, entropy, Gibbs energy, per phase, chemical potentials,
+activities), and both fields accept variables and expressions; separate curves with `;`.
+
+| Expression | Meaning |
+|---|---|
+| `T`, `TC` | temperature in K and °C (an axis that is just `T` follows the unit chosen) |
+| `NP(phase)`, `WP(phase)` | mole and mass fraction of a phase |
+| `X(el)`, `W(el)` | mole and mass fraction of an element in the alloy |
+| `X(phase,el)`, `W(phase,el)` | the same inside a phase |
+| `G`, `H`, `S`, `CP` | of the system, per mole of atoms (J, K) |
+| `G(phase)`, `H(phase)`, `S(phase)`, `CP(phase)` | of one phase, per mole of its atoms |
+| `MU(el)`, `AC(el)` | chemical potential and activity |
+| `M` | molar mass of the alloy, g/mol: `H/M` is J/g |
+
+Operators: `+ - * / **`, parentheses, `ln`, `log10`, `exp`, `sqrt`, `abs`, `min`, `max`.
+Expressions are parsed by the package, never executed as Python.
+
+```python
+result.variables()  # what this result offers
+result.values("X(FCC_A1,CR)/X(CR)")  # one value per temperature; None where undefined
+result.to_dataframe(columns=["H", "CP", "NP(LIQUID)"])
+w.plot(y=["CP"])
+w.plot(x="NP(LIQUID)", y=["X(LIQUID,CU)", "X(FCC_A1,CU)"])
+w.set_plot(x="T", y="H/M")  # what the Custom plot view shows
+```
+
+* `H`, `G`, `S` and `MU` use the reference of the database (usually the stable elements at
+  298.15 K).
+* The system `CP` is the derivative of the equilibrium enthalpy: inside a transformation it
+  includes the heat of that transformation. It has no value exactly at a temperature where a
+  phase appears or vanishes, and the latent heat of an invariant reaction shows as a jump in
+  `H`, not in `CP`. `CP(phase)` is that of the phase at fixed constitution.
+* Activities refer to the pure element at the same temperature, in the structure the database
+  declares as its reference. Elements whose reference is not a phase of the database (such as
+  a gas molecule) have no activity.
+* Computing the properties added about 6% to a 4-element calculation (4 s in 70 s). To skip
+  it: `PycalphadBackend(properties=False)`.
+* Not yet included: driving force of absent phases, T0, site fractions, and overlaying
+  different calculations.
 
 ## Scheil
 

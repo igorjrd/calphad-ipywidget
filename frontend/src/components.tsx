@@ -38,6 +38,8 @@ export function TextField(props: {
   invalid?: boolean;
   numeric?: boolean;
   hideLabel?: boolean;
+  /** ``id`` of a ``datalist`` with suggestions. */
+  list?: string;
 }) {
   const [text, setText] = useState(props.value);
   useEffect(() => setText(props.value), [props.value]);
@@ -51,6 +53,7 @@ export function TextField(props: {
         <input
           aria-label={props.hideLabel ? props.label : undefined}
           type="text"
+          list={props.list}
           inputMode={props.numeric ? "decimal" : "text"}
           value={text}
           aria-invalid={props.invalid}

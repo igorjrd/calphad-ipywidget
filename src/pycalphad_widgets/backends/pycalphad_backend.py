@@ -5,8 +5,9 @@ Surface used today (checked against the pycalphad 0.12.0 source):
 * public: ``pycalphad.Database`` and its ``elements``, ``species``, ``phases``,
   ``refstates`` and ``references`` attributes;
 * ``pycalphad.variables``, ``Workspace``, ``as_property`` and ``mapping.StepStrategy``
-  (``iterate``, ``generate_automatic_starting_points``, ``zpf_lines`` and the
-  composition sets);
+  (``iterate``, ``generate_automatic_starting_points``, ``zpf_lines``, the composition
+  sets and ``get_property``/``get_local_property`` of the points);
+* ``pycalphad.calculate``, for the reference energies of activities;
 * internal: ``pycalphad.core.utils.filter_phases`` and ``unpack_species``.
 
 The Scheil analysis lives in ``pycalphad_scheil.py`` and the phase diagrams in
@@ -18,13 +19,13 @@ from __future__ import annotations
 import re
 import time
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from io import StringIO
 from typing import Any
 
 from ..core.analysis import DIAGRAMS, CalculationRequest
 from ..core.catalog import DatabaseSource
-from ..core.results import Equilibrium, PhaseState, build_step_result
+from ..core.results import PRESENT, Equilibrium, PhaseState, build_step_result
 from ..core.system import ELECTRON, VACANCY, DatabaseInfo, PhaseOption, SpeciesInfo
 from .base import AnalysisNotSupported, CalculationError, Progress, Result
 
@@ -45,9 +46,11 @@ class _Handle:
 class PycalphadBackend:
     supported_analyses: frozenset[str] = frozenset({"one_axis", "scheil", "binary", "ternary"})
 
-    def __init__(self, check_stability: bool = True):
+    def __init__(self, check_stability: bool = True, properties: bool = True):
         #: Checks result points against independently computed equilibria.
         self.check_stability = check_stability
+        #: Computes thermodynamic properties along the One Axis result.
+        self.properties = properties
 
     def version(self) -> str:
         import pycalphad
@@ -185,15 +188,14 @@ class PycalphadBackend:
         else:
             warnings.append("Calculation stopped at the iteration limit; partial result.")
 
-        elements = request.system.elements
-        segments = [
-            [_equilibrium(point, elements) for point in line.points] for line in strategy.zpf_lines
-        ]
+        segments = self._segments(strategy, request, progress)
         if not any(segments):
             raise CalculationError(
                 "pycalphad obtained no equilibrium. Check the selected phases, the composition "
                 "and the temperature range."
             )
+        if self.properties:
+            segments = _add_activities(dbf, request, segments)
         if self.check_stability:
             warnings += _check_stability(dbf, strategy, request, progress)
         return build_step_result(
@@ -203,6 +205,22 @@ class PycalphadBackend:
             time.perf_counter() - started,
             element_masses=_element_masses(dbf, request),
         )
+
+    def _segments(self, strategy, request: CalculationRequest, progress) -> list[list]:
+        elements = request.system.elements
+        total = sum(len(line.points) for line in strategy.zpf_lines)
+        done, reported = 0, time.perf_counter()
+        segments = []
+        for line in strategy.zpf_lines:
+            segment = []
+            for point in line.points:
+                segment.append(_equilibrium(point, elements, self.properties))
+                done += 1
+                if progress and time.perf_counter() - reported > _PROGRESS_INTERVAL:
+                    reported = time.perf_counter()
+                    progress("properties", done / total, total)
+            segments.append(segment)
+        return segments
 
     @staticmethod
     def _active_species(dbf, elements: Sequence[str]):
@@ -253,11 +271,98 @@ def phase_state(composition_set, elements: Sequence[str]) -> PhaseState:
     return PhaseState(str(record.phase_name), float(composition_set.NP), fractions, molar_mass)
 
 
-def _equilibrium(point, elements: Sequence[str]) -> Equilibrium:
+def _equilibrium(point, elements: Sequence[str], properties: bool) -> Equilibrium:
     from pycalphad import variables as v
 
     states = tuple(phase_state(cs, elements) for cs in point.stable_composition_sets)
-    return Equilibrium(float(point.global_conditions[v.T]), states)
+    temperature = float(point.global_conditions[v.T])
+    if not properties:
+        return Equilibrium(temperature, states)
+    states = tuple(
+        replace(state, properties=_properties(point, state.phase, cs))
+        for state, cs in zip(states, point.stable_composition_sets, strict=True)
+    )
+    system = _properties(point)
+    if any(cs.NP < PRESENT for cs in point.stable_composition_sets):
+        # At the exact temperature where a phase appears or vanishes the heat capacity jumps;
+        # pycalphad returns neither of the two sides there.
+        system["CP"] = float("nan")
+    for element in elements:
+        # With a single element pycalphad cannot index the potential, which is just G.
+        system[f"MU({element})"] = (
+            system["G"] if len(elements) == 1 else _property(point.get_property, f"MU({element})")
+        )
+    return Equilibrium(temperature, states, system)
+
+
+def _properties(point, phase: str | None = None, composition_set=None) -> dict:
+    """G, H, S and CP of the system or, given a composition set, of that phase.
+
+    The system heat capacity is the derivative of the equilibrium enthalpy, so it includes the
+    heat of the phase changes in progress; that of a phase is at fixed constitution.
+    """
+    if composition_set is None:
+        names = {"G": "GM", "H": "HM", "S": "SM", "CP": "HM.T"}
+        return {key: _property(point.get_property, name) for key, name in names.items()}
+
+    def local(prop):
+        return point.get_local_property(composition_set, prop)
+
+    names = {"G": "GM", "H": "HM", "S": "SM", "CP": "CPM"}
+    return {key: _property(local, f"{name}({phase})") for key, name in names.items()}
+
+
+def _property(get, name: str) -> float:
+    """``nan`` when pycalphad cannot compute the property at a point."""
+    import numpy
+    from pycalphad import as_property
+
+    try:
+        return float(numpy.squeeze(get(as_property(name))))
+    except (ArithmeticError, ValueError, TypeError, numpy.linalg.LinAlgError):
+        return float("nan")
+
+
+def _add_activities(dbf, request: CalculationRequest, segments: list[list]) -> list[list]:
+    """Activities relative to the pure element, at the same temperature and pressure, in the
+    structure the database gives as its reference. Elements whose reference is not a phase
+    of the database (such as a gas molecule) are left out."""
+    import numpy
+    from pycalphad import calculate
+    from pycalphad import variables as v
+
+    temperatures = numpy.unique([e.temperature for segment in segments for e in segment])
+    references = {}
+    for element in request.system.elements:
+        phase = str(dbf.refstates.get(element, {}).get("phase", "")).upper()
+        if phase not in dbf.phases:
+            continue
+        components = [element, *([VACANCY] if VACANCY in dbf.elements else [])]
+        try:
+            energies = calculate(
+                dbf,
+                components,
+                phase,
+                T=temperatures,
+                P=request.analysis.pressure,
+                N=1,
+                output="GM",
+            ).GM.values.reshape(len(temperatures), -1)
+        except (ArithmeticError, ValueError, KeyError):
+            continue
+        references[element] = numpy.nanmin(energies, axis=1)
+
+    def with_activities(equilibrium: Equilibrium) -> Equilibrium:
+        index = int(numpy.searchsorted(temperatures, equilibrium.temperature))
+        found = dict(equilibrium.properties)
+        for element, energies in references.items():
+            exponent = (found[f"MU({element})"] - energies[index]) / (
+                float(v.R) * equilibrium.temperature
+            )
+            found[f"AC({element})"] = float(numpy.exp(exponent))
+        return replace(equilibrium, properties=found)
+
+    return [[with_activities(e) for e in segment] for segment in segments]
 
 
 def _coverage(strategy, request: CalculationRequest) -> tuple[float, int]:

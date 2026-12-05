@@ -636,3 +636,29 @@
   display: block;
   margin-left: 0;
 }
+
+/* free axes */
+.pcw-axes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 8px;
+  margin: 8px 0;
+}
+.pcw-limits {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.pcw-axes input,
+.pcw-limits input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.pcw-variables {
+  font-family: monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  word-break: break-word;
+}

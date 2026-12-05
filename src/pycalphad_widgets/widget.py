@@ -49,6 +49,8 @@ class CalphadWidget(anywidget.AnyWidget):
     state = traitlets.Dict().tag(sync=True)
     #: Last result; kept apart from ``state`` so that it is only sent when it changes.
     result_data = traitlets.Dict().tag(sync=True)
+    #: Values of the free plot of a One Axis result.
+    plot_data = traitlets.Dict().tag(sync=True)
     #: Progress of the running calculation (empty when there is none).
     progress = traitlets.Dict().tag(sync=True)
     #: Counts processed messages, so the frontend knows an answer has arrived.
@@ -66,6 +68,7 @@ class CalphadWidget(anywidget.AnyWidget):
     ):
         super().__init__(**kwargs)
         self._shown_result = 0
+        self._shown_plot: tuple = ()
         # A background calculation refreshes the widget from its own thread.
         self._refreshing = threading.RLock()
         # Catalog errors are notebook errors: they propagate.
@@ -93,6 +96,10 @@ class CalphadWidget(anywidget.AnyWidget):
             if self._controller.result_id != self._shown_result:
                 self._shown_result = self._controller.result_id
                 self.result_data = self._controller.result.to_dict()
+            plot = (self._shown_result, self._controller.plot_x, self._controller.plot_y)
+            if plot != self._shown_plot:
+                self._shown_plot = plot
+                self.plot_data = self._controller.plot_data()
             self.state = self._controller.view()
 
     def _report_progress(self, stage: str, fraction: float, points: int) -> None:
@@ -159,6 +166,11 @@ class CalphadWidget(anywidget.AnyWidget):
             fields["isotherm"] = fields.pop("temperature")
         return self._apply(self._controller.update_analysis, {"kind": "ternary", **fields})
 
+    def set_plot(self, x: str | None = None, y: str | Iterable[str] | None = None) -> CalphadWidget:
+        """Axes of the "Custom plot" view of a One Axis result, e.g.
+        ``set_plot(x="T", y=["H", "CP"])``. ``result.values`` documents the expressions."""
+        return self._apply(self._controller.set_plot, x, y)
+
     @property
     def system(self) -> SystemDefinition:
         """Current system; raises ``ValidationError`` if incomplete."""
@@ -191,7 +203,8 @@ class CalphadWidget(anywidget.AnyWidget):
     def plot(self, **kwargs):
         """Matplotlib plot of the last result; see ``StepResult.plot``.
 
-        One Axis: ``plot()`` shows the phase amounts. Scheil: the phases formed along
+        One Axis: ``plot()`` shows the phase amounts and ``plot(y=["H"])``, optionally with
+        ``x``, any variables or expressions. Scheil: the phases formed along
         solidification, or ``plot(view="phases")``. ``plot(phase="FCC_A1")``: composition.
         """
         if self.result is None:

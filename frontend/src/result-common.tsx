@@ -12,7 +12,10 @@ export const degrees = (unit: Unit) => (unit === "C" ? "°C" : "K");
 export const basisName = (amount: Amount) => (amount === "mole" ? "Mole" : "Mass");
 
 export function download(name: string, header: string[], rows: (number | string | null)[][]) {
-  const text = [header, ...rows].map((row) => row.join(",")).join("\n") + "\n";
+  // Expressions such as X(FCC_A1,CR) contain commas.
+  const cell = (value: number | string | null) =>
+    typeof value === "string" && /[",\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+  const text = [header, ...rows].map((row) => row.map(cell).join(",")).join("\n") + "\n";
   const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
   const link = document.createElement("a");
   link.href = url;

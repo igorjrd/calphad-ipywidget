@@ -3,6 +3,7 @@ import { useState } from "preact/hooks";
 
 import { PhaseChart, type Series, seriesStyle } from "./chart";
 import { Group, Select, Tabs } from "./components";
+import { CustomPlot } from "./custom-plot";
 import { displaySymbol } from "./elements";
 import {
   type Amount,
@@ -16,9 +17,9 @@ import {
   type Unit,
   Warnings,
 } from "./result-common";
-import type { Send, State, StepResult } from "./types";
+import type { PlotData, Send, State, StepResult } from "./types";
 
-type View = "amounts" | "composition";
+type View = "amounts" | "composition" | "custom";
 
 /** Phase that, on average, makes up most of the alloy. */
 function mainPhase(result: StepResult) {
@@ -26,7 +27,12 @@ function mainPhase(result: StepResult) {
   return result.phases.reduce((a, b) => (total(b.mole) > total(a.mole) ? b : a)).name;
 }
 
-export function ResultPanel(props: { state: State; send: Send; result: StepResult }) {
+export function ResultPanel(props: {
+  state: State;
+  send: Send;
+  result: StepResult;
+  plot: PlotData | null;
+}) {
   const { state, send, result } = props;
   const amount = state.analysis.phase_amount as Amount;
   const [unit, setUnit] = useState<Unit>(state.analysis.temperature_unit as Unit);
@@ -73,77 +79,84 @@ export function ResultPanel(props: { state: State; send: Send; result: StepResul
         items={[
           ["amounts", "Phase amounts"],
           ["composition", "Phase compositions"],
+          ["custom", "Custom plot"],
         ]}
         active={view}
         onChange={setView}
       />
-      <div class="pcw-row">
-        {composing && (
-          <Select
-            label="Phase"
-            value={phase.name}
-            options={result.phases.map((p) => [p.name, p.name])}
-            onChange={setChosen}
-          />
-        )}
-        <BasisSwitches send={send} amount={amount} unit={unit} onUnit={setUnit} />
-        <label>
-          <input type="checkbox" checked={logScale} onChange={() => setLogScale(!logScale)} />
-          Log scale
-        </label>
-      </div>
-
-      <PhaseChart
-        x={x}
-        series={series}
-        hidden={hidden}
-        logScale={logScale}
-        fitY={composing}
-        keepZeros={composing}
-        xLabel={`Temperature (${degrees(unit)})`}
-        yLabel={yLabel}
-        formatX={(t) => `${t.toFixed(1)} ${degrees(unit)}`}
-      />
-      <Legend
-        series={series}
-        hidden={hidden}
-        onChange={composing ? setHiddenElements : setHiddenPhases}
-      />
-
-      {!composing && result.transitions.length > 0 && (
-        <Group title="Transitions">
-          <div class="pcw-scrolltable">
-            <table class="pcw-table">
-              <thead>
-                <tr>
-                  <th>Temperature ({degrees(unit)})</th>
-                  <th>Appears on heating</th>
-                  <th>Disappears on heating</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.transitions.map((t, i) => (
-                  <tr key={i}>
-                    <td>{(t.temperature - offset(unit)).toFixed(1)}</td>
-                    <td>{t.appears.join(", ") || "-"}</td>
-                    <td>{t.disappears.join(", ") || "-"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {view === "custom" ? (
+        <CustomPlot state={state} send={send} result={result} plot={props.plot} />
+      ) : (
+        <>
+          <div class="pcw-row">
+            {composing && (
+              <Select
+                label="Phase"
+                value={phase.name}
+                options={result.phases.map((p) => [p.name, p.name])}
+                onChange={setChosen}
+              />
+            )}
+            <BasisSwitches send={send} amount={amount} unit={unit} onUnit={setUnit} />
+            <label>
+              <input type="checkbox" checked={logScale} onChange={() => setLogScale(!logScale)} />
+              Log scale
+            </label>
           </div>
-        </Group>
-      )}
 
-      <DataSection
-        filename={composing ? `composition_${phase.name}_${amount}.csv` : `phases_${amount}.csv`}
-        columns={[
-          { label: `T (${degrees(unit)})`, values: x, format: (t) => t.toFixed(2) },
-          ...series.map((s) => ({ label: s.name, values: s.values })),
-        ]}
-        rows={rows}
-        python={composing ? `widget.plot(phase="${phase.name}")` : "widget.plot()"}
-      />
+          <PhaseChart
+            x={x}
+            series={series}
+            hidden={hidden}
+            logScale={logScale}
+            fitY={composing}
+            keepZeros={composing}
+            xLabel={`Temperature (${degrees(unit)})`}
+            yLabel={yLabel}
+            formatX={(t) => `${t.toFixed(1)} ${degrees(unit)}`}
+          />
+          <Legend
+            series={series}
+            hidden={hidden}
+            onChange={composing ? setHiddenElements : setHiddenPhases}
+          />
+
+          {!composing && result.transitions.length > 0 && (
+            <Group title="Transitions">
+              <div class="pcw-scrolltable">
+                <table class="pcw-table">
+                  <thead>
+                    <tr>
+                      <th>Temperature ({degrees(unit)})</th>
+                      <th>Appears on heating</th>
+                      <th>Disappears on heating</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {result.transitions.map((t, i) => (
+                      <tr key={i}>
+                        <td>{(t.temperature - offset(unit)).toFixed(1)}</td>
+                        <td>{t.appears.join(", ") || "-"}</td>
+                        <td>{t.disappears.join(", ") || "-"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Group>
+          )}
+
+          <DataSection
+            filename={composing ? `composition_${phase.name}_${amount}.csv` : `phases_${amount}.csv`}
+            columns={[
+              { label: `T (${degrees(unit)})`, values: x, format: (t) => t.toFixed(2) },
+              ...series.map((s) => ({ label: s.name, values: s.values })),
+            ]}
+            rows={rows}
+            python={composing ? `widget.plot(phase="${phase.name}")` : "widget.plot()"}
+          />
+        </>
+      )}
     </div>
   );
 }

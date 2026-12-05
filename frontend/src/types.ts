@@ -113,6 +113,8 @@ export interface State {
   /** A calculation is running in a thread of the kernel. */
   running: boolean;
   cancelling: boolean;
+  /** Axes of the free plot of a One Axis result. */
+  plot: { x: string; y: string[] };
   /** Elements that a diagram will use on the x and y axes. */
   axis_elements: [string, string];
 }
@@ -174,6 +176,20 @@ export interface DiagramResult {
   elapsed: number;
 }
 
+export interface Curve {
+  name: string;
+  label: string;
+  unit: string;
+  values: (number | null)[];
+}
+
+export interface PlotData {
+  x: Curve | null;
+  series: Curve[];
+  errors: string[];
+  variables: string[];
+}
+
 export type Result = StepResult | ScheilResult | DiagramResult;
 
 export const isScheil = (result: Result): result is ScheilResult => "scheil" in result;
@@ -187,7 +203,8 @@ export interface Progress {
     | "checking"
     | "liquidus"
     | "scheil"
-    | "equilibrium";
+    | "equilibrium"
+    | "properties";
   fraction: number;
   points: number;
 }

@@ -3,11 +3,16 @@ import { DiagramPanel } from "./diagram-panel";
 import { displaySymbol } from "./elements";
 import { ResultPanel } from "./result-panel";
 import { ScheilPanel } from "./scheil-panel";
-import { isDiagram, isScheil, type Result, type Send, type State } from "./types";
+import { isDiagram, isScheil, type PlotData, type Result, type Send, type State } from "./types";
 
 const round = (value: number) => Number(value.toPrecision(8));
 
-export function ResultsView(props: { state: State; send: Send; result: Result | null }) {
+export function ResultsView(props: {
+  state: State;
+  send: Send;
+  result: Result | null;
+  plot: PlotData | null;
+}) {
   const { state, send, result } = props;
   if (!result) return <Empty>Calculate on the Analysis tab to see the results.</Empty>;
   return (
@@ -24,7 +29,7 @@ export function ResultsView(props: { state: State; send: Send; result: Result | 
       ) : isScheil(result) ? (
         <ScheilPanel state={state} send={send} result={result} />
       ) : (
-        <ResultPanel state={state} send={send} result={result} />
+        <ResultPanel state={state} send={send} result={result} plot={props.plot} />
       )}
     </div>
   );

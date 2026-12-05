@@ -6,6 +6,7 @@ const STAGES: Record<Progress["stage"], [string, string]> = {
   starting_points: ["Finding starting points", ""],
   diagram: ["Mapping phase boundaries", "points"],
   mapping: ["Mapping the axis", "points"],
+  properties: ["Computing properties", "points"],
   checking: ["Checking stability", "points"],
   liquidus: ["Searching for the liquidus", ""],
   scheil: ["Scheil: fraction solidified", "steps"],

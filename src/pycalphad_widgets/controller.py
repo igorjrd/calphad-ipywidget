@@ -10,8 +10,12 @@ from typing import Any
 from .backends.base import CalphadBackend, Progress, Result
 from .core.analysis import AnalysisDraft, CalculationRequest, default_axes, default_liquid
 from .core.catalog import DatabaseCatalog, DatabaseSource, guess_format, is_url
+from .core.results import StepResult
 from .core.system import VACANCY, Issue, SystemDefinition, ValidationError
+from .core.variables import parse
 from .jobs import Job
+
+MAX_CURVES = 24
 
 
 class Controller:
@@ -26,6 +30,7 @@ class Controller:
             "set_elements",
             "set_phases",
             "update_analysis",
+            "set_plot",
             "run",
             "cancel",
         }
@@ -51,6 +56,9 @@ class Controller:
         self.elements: list[str] = []
         self.excluded: set[str] = set()
         self.draft = AnalysisDraft()
+        #: Axes of the free plot of a One Axis result: expressions of ``core.variables``.
+        self.plot_x = "T"
+        self.plot_y: tuple[str, ...] = ("H",)
         self.error: str | None = None
         self.notice: str | None = None
         self.result: Result | None = None
@@ -207,6 +215,42 @@ class Controller:
         self.draft.update(patch, masses)
         self.draft.sync_elements(self.elements)
 
+    def set_plot(self, x: str | None = None, y: str | Iterable[str] | None = None) -> None:
+        """Chooses what the free plot shows. ``y`` is a list of expressions or one string
+        with them separated by ``;``."""
+        if x is not None:
+            self.plot_x = str(x).strip() or "T"
+        if y is not None:
+            items = y.split(";") if isinstance(y, str) else y
+            wanted = tuple(dict.fromkeys(str(item).strip() for item in items if str(item).strip()))
+            if len(wanted) > MAX_CURVES:
+                raise ValueError(f"At most {MAX_CURVES} curves in a plot.")
+            self.plot_y = wanted
+
+    def plot_data(self) -> dict:
+        """Values of the free plot. Each expression fails on its own, with its message."""
+        result = self.result
+        if not isinstance(result, StepResult):
+            return {}
+        errors: list[str] = []
+
+        def curve(text: str) -> dict | None:
+            try:
+                parsed = parse(text)
+                return {
+                    "name": parsed.text,
+                    "label": parsed.description,
+                    "unit": parsed.unit,
+                    "values": result.values(text),
+                }
+            except ValueError as error:
+                errors.append(str(error))
+                return None
+
+        x = curve(self.plot_x)
+        series = [found for found in map(curve, self.plot_y) if found]
+        return {"x": x, "series": series, "errors": errors, "variables": result.variables()}
+
     def calculation_request(self) -> CalculationRequest:
         system = self.system()
         analysis, issues = self.draft.build(self.elements, system.phases)
@@ -344,6 +388,7 @@ class Controller:
             "selected_phases": sorted(selected),
             "species": species,
             "analysis": self.draft.to_dict(),
+            "plot": {"x": self.plot_x, "y": list(self.plot_y)},
             "balance_value": self.draft.balance_value(),
             "liquid_phase": default_liquid(sorted(selected), self.draft.liquid_phase),
             "axis_elements": default_axes(

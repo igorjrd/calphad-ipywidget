@@ -28,7 +28,7 @@ class CalculationError(RuntimeError):
 
 
 #: Receives the stage (``"starting_points"``, ``"diagram"``, ``"mapping"``, ``"checking"``,
-#: ``"liquidus"``, ``"scheil"`` or ``"equilibrium"``), the completed fraction (0 to 1;
+#: ``"liquidus"``, ``"scheil"``, ``"equilibrium"`` or ``"properties"``), the completed fraction (0 to 1;
 #: negative if unknown)
 #: and the number of computed points. It may raise ``CalculationCancelled``: backends call
 #: it between steps and must let that exception through.

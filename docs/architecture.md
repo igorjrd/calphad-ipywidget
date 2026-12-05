@@ -130,6 +130,31 @@ equilibrium several times slower.
 Cross-check: in Al-4Cu-1.5Mg (mass %, `COST507`), the liquidus (642.3 °C) and solidus
 (546.0 °C) of the equilibrium path agree with One Axis (642.3 and 546.1 °C).
 
+## Properties and variables
+
+`core/variables.py` is the single vocabulary for what a One Axis result holds (`NP(FCC_A1)`,
+`H`, `MU(CR)`...). It parses expressions with `ast`, accepting only arithmetic, a fixed list
+of functions and variable placeholders, and evaluates them point by point. `StepResult` maps
+each variable to a series (`StepResult._column`). The interface does not evaluate anything:
+it sends the axes (`set_plot`) and draws the `plot_data` trait, so Python and the widget
+cannot disagree.
+
+The backend only fills dictionaries: `Equilibrium.properties` (system) and
+`PhaseState.properties` (phases). A new property is a new key there, plus an entry in
+`core/variables.py`. A backend that fills none still works; the variables are then reported as
+unavailable.
+
+In `pycalphad_backend.py` the values come from the points of the mapping
+(`get_property`, `get_local_property`), without solving the equilibria again: `GM`, `HM`,
+`SM`, `MU(el)`, `HM.T` for the system and `GM`, `HM`, `SM`, `CPM` for each phase. Activities
+need the pure-element energies, obtained with `calculate` for all temperatures at once.
+`H`, `CP` and `MU` agreed with independent `Workspace` equilibria in Pb-Sn.
+
+Found while testing: at a point where a phase has zero amount, `HM.T` returns a value that
+belongs to neither side of the jump (about 26 against 115 J/(mol·K) at the Pb-Sn liquidus),
+so it is stored as undefined. With a single element, pycalphad cannot index the chemical
+potential; `G` is used.
+
 ## Diagram execution
 
 `backends/pycalphad_diagram.py`, with `TielineStrategy` for both kinds (the `BinaryStrategy`
