@@ -1,0 +1,9 @@
+{
+  "databases": [
+    {
+      "name": "DEMO",
+      "path": "demo.tdb",
+      "description": "Fictitious Fe-Cr-Mn-Ni-C database (interface only)"
+    }
+  ]
+}

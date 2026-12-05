@@ -1,0 +1,16 @@
+{
+  "name": "pycalphad-widgets-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && esbuild src/widget.tsx src/widget.css --bundle --format=esm --target=es2020 --minify --outdir=../src/pycalphad_widgets/static",
+    "watch": "esbuild src/widget.tsx src/widget.css --bundle --format=esm --target=es2020 --sourcemap=inline --watch --outdir=../src/pycalphad_widgets/static"
+  },
+  "dependencies": {
+    "preact": "^11.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
