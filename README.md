@@ -1,8 +1,11 @@
 # calphad-ipywidget
 
-Widget for Google Colab and Jupyter that makes
-[pycalphad](https://pycalphad.org) easier to use, following the flow
-**System → Analysis → Results**.
+Widget for [Jupyter](https://jupyter.org) and [Google Colab](https://colab.google) that
+makes [CALPHAD](https://en.wikipedia.org/wiki/CALPHAD) calculations easier to run, with a
+graphical user interface that helps set up calculations and analyses for specific use cases.
+It uses [pycalphad](https://pycalphad.org) as the calculation backend.
+
+The interface follows the flow **System → Analysis → Results**.
 
 Current state: system definition (database, elements, phases) and four analyses:
 
@@ -290,6 +293,13 @@ uv run pytest
 uv run ruff check .
 uv run jupyter lab examples/demo.ipynb
 ```
+
+The interface is built with [anywidget](https://anywidget.dev) and
+[Preact](https://preactjs.com), in TypeScript. anywidget connects the Python class to a
+JavaScript module and keeps their state in sync, so the same widget loads in Jupyter and
+Colab without a separate extension; Preact renders the views with React's component model in
+a small bundle. The compiled files are versioned in `src/calphad_ipywidget/static/`, so
+using or installing the package does not require Node.
 
 Frontend (only needed when changing `frontend/src`):
 

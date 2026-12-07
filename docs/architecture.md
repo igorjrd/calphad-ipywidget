@@ -23,17 +23,12 @@ version requires another approach, create another backend and inject it with
 `ScheilResult` in `core/solidification.py`, `DiagramResult` in `core/diagram.py`) do not
 depend on pycalphad: views, matplotlib plots and export use only them.
 
-## Frontend technology
+## Frontend
 
-| Option | Assessment |
-|---|---|
-| plain ipywidgets | No build, but the periodic table becomes more than a hundred widgets, each with its own communication, and layout control is poor. |
-| anywidget + plain JS | No build, but re-rendering forms by hand becomes fragile as the views grow. |
-| **anywidget + Preact + TypeScript** (chosen) | React's component model, a bundle of ~30 kB, shipped in the wheel. No CDN dependency. |
-| React / Vue / Svelte | They would work with anywidget. React adds weight with no gain here; Vue and Svelte need their own compiler. |
-
-anywidget takes care of loading in Colab and Jupyter without a separate extension. Node is
-only needed to change the frontend; the compiled bundle is versioned in `static/`.
+The interface uses anywidget + Preact + TypeScript. anywidget takes care of loading in Colab
+and Jupyter without a separate extension, and the bundle is shipped in the wheel, with no CDN
+dependency. Node is only needed to change the frontend; the compiled bundle is versioned in
+`static/`.
 
 Validation lives in Python. The frontend only sends what was typed and draws the `state`.
 
