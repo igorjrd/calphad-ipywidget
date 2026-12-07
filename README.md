@@ -20,7 +20,7 @@ Current state: system definition (database, elements, phases) and four analyses:
 Calculations started from the widget can be cancelled (except in Google Colab, see
 [Google Colab](#google-colab)).
 
-<p align="center"><img src="docs/images/system.png" alt="System step: database selection and periodic table" width="600"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/igorjrd/calphad-ipywidget/main/docs/images/system.png" alt="System step: database selection and periodic table" width="600"></p>
 
 The figures in this document were computed with databases of the pycalphad test suite
 (`COST507.tdb` and `pbsn.tdb`).
@@ -91,7 +91,7 @@ legend that hides series), with a data table and CSV export:
 * **Phase compositions**: for a chosen phase, the fraction of each element inside it along
   temperature.
 
-<p align="center"><img src="docs/images/one-axis.png" alt="One Axis result: phase amounts against temperature and transitions" width="600"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/igorjrd/calphad-ipywidget/main/docs/images/one-axis.png" alt="One Axis result: phase amounts against temperature and transitions" width="600"></p>
 
 Things to know:
 
@@ -114,7 +114,7 @@ The **Custom plot** view chooses what goes on each axis. There are ready-made y 
 (enthalpy, heat capacity, entropy, Gibbs energy, per phase, chemical potentials,
 activities), and both fields accept variables and expressions; separate curves with `;`.
 
-<p align="center"><img src="docs/images/custom-plot.png" alt="Custom plot view: enthalpy per gram against temperature" width="600"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/igorjrd/calphad-ipywidget/main/docs/images/custom-plot.png" alt="Custom plot view: enthalpy per gram against temperature" width="600"></p>
 
 | Expression | Meaning |
 |---|---|
@@ -157,7 +157,7 @@ w.set_plot(x="T", y="H/M")  # what the Custom plot view shows
 
 Choose **Scheil** under "Analysis type", or from Python:
 
-<p align="center"><img src="docs/images/scheil.png" alt="Scheil result: numbered regions of the solidification path" width="600"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/igorjrd/calphad-ipywidget/main/docs/images/scheil.png" alt="Scheil result: numbered regions of the solidification path" width="600"></p>
 
 
 ```python
@@ -197,9 +197,9 @@ result.to_dataframe()  # also with phase=... and method=...
 Choose a diagram under "Analysis type", or from Python. The system must have **exactly** two
 (binary) or three (ternary) elements:
 
-<p align="center"><img src="docs/images/binary-analysis.png" alt="Analysis step with the settings of a binary phase diagram" width="600"></p>
-<p align="center"><img src="docs/images/binary.png" alt="Pb-Sn binary phase diagram with tie-lines and the eutectic" width="600"></p>
-<p align="center"><img src="docs/images/ternary.png" alt="Al-Cu-Mg isothermal section at 400 °C" width="600"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/igorjrd/calphad-ipywidget/main/docs/images/binary-analysis.png" alt="Analysis step with the settings of a binary phase diagram" width="600"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/igorjrd/calphad-ipywidget/main/docs/images/binary.png" alt="Pb-Sn binary phase diagram with tie-lines and the eutectic" width="600"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/igorjrd/calphad-ipywidget/main/docs/images/ternary.png" alt="Al-Cu-Mg isothermal section at 400 °C" width="600"></p>
 
 ```python
 w = CalphadWidget("my.tdb", elements=["Pb", "Sn"])
@@ -243,7 +243,7 @@ the kernel:
 
 * a cancelled calculation is discarded; the previous result is kept;
 * it usually stops in less than 2 s (see the caveats in
-  [docs/architecture.md](docs/architecture.md#cancellation));
+  [docs/architecture.md](https://github.com/igorjrd/calphad-ipywidget/blob/main/docs/architecture.md#cancellation));
 * other cells can run meanwhile; changes to the system or analysis made during the
   calculation do not affect it.
 
@@ -311,4 +311,9 @@ npm run build
 
 `examples/demo.tdb` is **fictitious** and only serves to exercise the interface.
 
-Architecture and integration plan: [docs/architecture.md](docs/architecture.md).
+Architecture and integration plan: [docs/architecture.md](https://github.com/igorjrd/calphad-ipywidget/blob/main/docs/architecture.md).
+
+## License
+
+[MIT](https://github.com/igorjrd/calphad-ipywidget/blob/main/LICENSE). The compiled interface includes Preact, under its own
+[MIT license](https://github.com/igorjrd/calphad-ipywidget/blob/main/src/calphad_ipywidget/static/THIRD_PARTY_LICENSES.txt).

@@ -3,6 +3,18 @@ name = "calphad-ipywidget"
 version = "0.1.0"
 description = "ipywidget (anywidget) that makes pycalphad easier to use in Google Colab and Jupyter"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "src/calphad_ipywidget/static/THIRD_PARTY_LICENSES.txt"]
+authors = [{ name = "Igor Jordão" }]
+keywords = ["calphad", "pycalphad", "thermodynamics", "phase diagram", "jupyter", "widget"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: Jupyter",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Chemistry",
+    "Topic :: Scientific/Engineering :: Physics",
+]
 requires-python = ">=3.11"
 dependencies = [
     "anywidget>=0.9.13",
@@ -10,6 +22,10 @@ dependencies = [
     "pycalphad>=0.12",
     "scheil>=0.3.0",
 ]
+
+[project.urls]
+Repository = "https://github.com/igorjrd/calphad-ipywidget"
+Issues = "https://github.com/igorjrd/calphad-ipywidget/issues"
 
 [build-system]
 requires = ["uv_build>=0.13.12,<0.14.0"]
