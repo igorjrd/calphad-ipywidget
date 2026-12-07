@@ -309,6 +309,22 @@ npm install
 npm run build
 ```
 
+### Releasing
+
+Run the **Release** workflow (`.github/workflows/release.yaml`) from the Actions tab,
+choosing the version bump and whether it is a pre-release. Stable releases run from `main`;
+pre-releases (`X.Y.ZrcN`) run from any other branch. The workflow runs the CI, publishes to
+PyPI, commits the new version, tags it and creates the GitHub release. Do not edit the
+version by hand; while the current one has not been released, it is the one published.
+
+One-time setup, outside the repository:
+
+* a GitHub App installed in the repository, with write access to its contents, whose id is
+  in the `CI_APP_ID` variable and private key in the `CI_APP_PRIVATE_KEY` secret (it lets the
+  workflow push to a protected `main`);
+* [trusted publishing](https://docs.pypi.org/trusted-publishers/) on PyPI for the project
+  `calphad-ipywidget`, workflow `release.yaml`, environment `pypi`.
+
 `examples/demo.tdb` is **fictitious** and only serves to exercise the interface.
 
 Architecture and integration plan: [docs/architecture.md](https://github.com/igorjrd/calphad-ipywidget/blob/main/docs/architecture.md).

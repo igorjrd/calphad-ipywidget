@@ -1,0 +1,137 @@
+name: Release
+
+# Stable releases run from `main`. Pre-releases run from any other branch and get an `rcN`
+# suffix, which pip only installs with `--pre` (or when the exact version is asked for).
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Type of version bump (ignored while the current version has not been released)'
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+      prerelease:
+        description: 'Is it a pre-release'
+        required: true
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yaml
+
+  release:
+    name: Publish and release
+    needs: ci
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: write
+      id-token: write # PyPI trusted publishing (OIDC) and attestations
+    steps:
+      - name: Generate GitHub App token
+        id: generate-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.CI_APP_ID }}
+          private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
+      - name: Checkout
+        uses: actions/checkout@v6.0.2
+        with:
+          token: ${{ steps.generate-token.outputs.token }}
+          fetch-depth: 0
+      - name: Validate release channel and branch
+        env:
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          if [ "$PRERELEASE" = "false" ] && [ "$GITHUB_REF_NAME" != "main" ]; then
+            echo "Stable release can only be executed on the main branch."
+            exit 1
+          fi
+          if [ "$PRERELEASE" = "true" ] && [ "$GITHUB_REF_NAME" = "main" ]; then
+            echo "Pre-release cannot be executed on the main branch."
+            exit 1
+          fi
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v10.4.2
+      - name: Calculate new version
+        id: release_tag
+        env:
+          BUMP: ${{ inputs.bump }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          CURRENT=$(uv version --short)
+          BASE="${CURRENT%%rc*}"
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE"
+
+          git fetch --tags --force
+          # A version without a stable tag is still the target (first release, or after
+          # a pre-release of it); only a released one is bumped.
+          if git rev-parse -q --verify "refs/tags/$BASE" > /dev/null; then
+            case "$BUMP" in
+              major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
+              minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
+              patch) PATCH=$((PATCH + 1)) ;;
+            esac
+          fi
+
+          VERSION="$MAJOR.$MINOR.$PATCH"
+
+          if [ "$PRERELEASE" = "true" ]; then
+            N=1
+            while git rev-parse -q --verify "refs/tags/${VERSION}rc$N" > /dev/null; do
+              N=$((N + 1))
+            done
+            VERSION="${VERSION}rc$N"
+          fi
+
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" > /dev/null 2>&1; then
+            echo "Tag already exists on remote: $VERSION"
+            exit 1
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - name: Set package version
+        env:
+          VERSION: ${{ steps.release_tag.outputs.version }}
+        run: uv version "$VERSION" --no-sync
+      - name: Build
+        run: uv build
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+      - name: Configure Git user
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+      - name: Commit release version
+        env:
+          VERSION: ${{ steps.release_tag.outputs.version }}
+        run: |
+          git add pyproject.toml uv.lock
+          # The first release keeps the version already in the repository.
+          git diff --cached --quiet || git commit -m "chore(release): $VERSION [skip ci]"
+      - name: Create and push tag
+        env:
+          VERSION: ${{ steps.release_tag.outputs.version }}
+        run: |
+          git tag "$VERSION"
+          git push origin HEAD
+          git push origin "$VERSION"
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v3.0.0
+        with:
+          token: ${{ steps.generate-token.outputs.token }}
+          tag_name: ${{ steps.release_tag.outputs.version }}
+          generate_release_notes: true
+          prerelease: ${{ inputs.prerelease }}
+          files: dist/*
