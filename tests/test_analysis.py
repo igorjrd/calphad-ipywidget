@@ -1,6 +1,6 @@
 import pytest
 
-from pycalphad_widgets.core.analysis import AnalysisDraft
+from calphad_ipywidget.core.analysis import AnalysisDraft
 
 MASSES = {"FE": 55.847, "CR": 51.996, "NI": 58.69}
 

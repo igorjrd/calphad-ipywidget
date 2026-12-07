@@ -1,4 +1,4 @@
-$ DEMO.TDB - FICTITIOUS database to demonstrate the pycalphad-widgets interface.
+$ DEMO.TDB - FICTITIOUS database to demonstrate the calphad-ipywidget interface.
 $ The thermodynamic parameters are made up: do NOT use for any real calculation.
 
 ELEMENT /-   ELECTRON_GAS              0.0000E+00  0.0000E+00  0.0000E+00!

@@ -8,11 +8,11 @@ import pytest
 from pycalphad import Workspace
 from pycalphad import variables as v
 
-from pycalphad_widgets import CalphadWidget
-from pycalphad_widgets.core.analysis import AnalysisDraft, CalculationRequest
-from pycalphad_widgets.core.results import Equilibrium, PhaseState, build_step_result
-from pycalphad_widgets.core.system import SystemDefinition
-from pycalphad_widgets.core.variables import ExpressionError, parse
+from calphad_ipywidget import CalphadWidget
+from calphad_ipywidget.core.analysis import AnalysisDraft, CalculationRequest
+from calphad_ipywidget.core.results import Equilibrium, PhaseState, build_step_result
+from calphad_ipywidget.core.system import SystemDefinition
+from calphad_ipywidget.core.variables import ExpressionError, parse
 
 matplotlib.use("Agg")
 

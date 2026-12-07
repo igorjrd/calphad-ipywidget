@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from pycalphad_widgets.core.catalog import CatalogError, DatabaseCatalog, normalize_url
+from calphad_ipywidget.core.catalog import CatalogError, DatabaseCatalog, normalize_url
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
 

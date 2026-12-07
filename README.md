@@ -1,4 +1,4 @@
-# pycalphad-widgets
+# calphad-ipywidget
 
 Widget for Google Colab and Jupyter that makes
 [pycalphad](https://pycalphad.org) easier to use, following the flow
@@ -14,12 +14,21 @@ Current state: system definition (database, elements, phases) and four analyses:
 * **Binary phase diagram:** temperature x composition (pycalphad's `TielineStrategy`);
 * **Ternary phase diagram:** isothermal section (same strategy).
 
-Calculations started from the widget can be cancelled.
+Calculations started from the widget can be cancelled (except in Google Colab, see
+[Google Colab](#google-colab)).
+
+<p align="center"><img src="docs/images/system.png" alt="System step: database selection and periodic table" width="600"></p>
+
+The figures in this document were computed with databases of the pycalphad test suite
+(`COST507.tdb` and `pbsn.tdb`).
 
 ## Usage
 
+**In Google Colab, always create the widget with `background=False`** (details in
+[Google Colab](#google-colab)).
+
 ```python
-from pycalphad_widgets import CalphadWidget
+from calphad_ipywidget import CalphadWidget
 
 w = CalphadWidget("my.tdb", elements=["Fe", "Cr", "Ni"])
 w
@@ -79,6 +88,8 @@ legend that hides series), with a data table and CSV export:
 * **Phase compositions**: for a chosen phase, the fraction of each element inside it along
   temperature.
 
+<p align="center"><img src="docs/images/one-axis.png" alt="One Axis result: phase amounts against temperature and transitions" width="600"></p>
+
 Things to know:
 
 * **Time:** on the development machine, a binary alloy takes about 1 s; alloys with 4 to 5
@@ -89,7 +100,7 @@ Things to know:
   fix the result. It takes about a third of the time and can be turned off:
 
 ```python
-from pycalphad_widgets.backends.pycalphad_backend import PycalphadBackend
+from calphad_ipywidget.backends.pycalphad_backend import PycalphadBackend
 
 CalphadWidget("my.tdb", backend=PycalphadBackend(check_stability=False))
 ```
@@ -99,6 +110,8 @@ CalphadWidget("my.tdb", backend=PycalphadBackend(check_stability=False))
 The **Custom plot** view chooses what goes on each axis. There are ready-made y axes
 (enthalpy, heat capacity, entropy, Gibbs energy, per phase, chemical potentials,
 activities), and both fields accept variables and expressions; separate curves with `;`.
+
+<p align="center"><img src="docs/images/custom-plot.png" alt="Custom plot view: enthalpy per gram against temperature" width="600"></p>
 
 | Expression | Meaning |
 |---|---|
@@ -141,6 +154,9 @@ w.set_plot(x="T", y="H/M")  # what the Custom plot view shows
 
 Choose **Scheil** under "Analysis type", or from Python:
 
+<p align="center"><img src="docs/images/scheil.png" alt="Scheil result: numbered regions of the solidification path" width="600"></p>
+
+
 ```python
 w.set_scheil(composition={"Cu": 4, "Mg": 1.5}, balance="Al")
 w.set_scheil(step=1, stop_liquid=0.01, compare_equilibrium=True)  # K and % of liquid
@@ -178,6 +194,10 @@ result.to_dataframe()  # also with phase=... and method=...
 Choose a diagram under "Analysis type", or from Python. The system must have **exactly** two
 (binary) or three (ternary) elements:
 
+<p align="center"><img src="docs/images/binary-analysis.png" alt="Analysis step with the settings of a binary phase diagram" width="600"></p>
+<p align="center"><img src="docs/images/binary.png" alt="Pb-Sn binary phase diagram with tie-lines and the eutectic" width="600"></p>
+<p align="center"><img src="docs/images/ternary.png" alt="Al-Cu-Mg isothermal section at 400 °C" width="600"></p>
+
 ```python
 w = CalphadWidget("my.tdb", elements=["Pb", "Sn"])
 w.set_binary(x_element="Sn", temperature_unit="C", start=0, stop=350, step=10)
@@ -214,8 +234,9 @@ legend that hides phases and CSV export.
 
 ## Cancelling a calculation
 
-The **Cancel calculation** button appears while any analysis runs. For that, the widget
-computes in a thread of the kernel:
+The **Cancel calculation** button appears while any analysis runs, in Jupyter (not in Google
+Colab, where `background=False` is required). For that, the widget computes in a thread of
+the kernel:
 
 * a cancelled calculation is discarded; the previous result is kept;
 * it usually stops in less than 2 s (see the caveats in
@@ -230,8 +251,8 @@ call it from scripts or tests: in a notebook it holds the kernel and the cancel 
 
 ## Google Colab
 
-The background calculation has been tested in JupyterLab, **not yet in Colab**. If the
-progress or the result does not show up there, use `background=False`.
+**Pass `background=False` when creating the widget.** Colab needs it; the default
+(`background=True`) is meant for Jupyter.
 
 Build the package, upload the `.whl` file to the session and install it:
 
@@ -240,7 +261,25 @@ uv build
 ```
 
 ```
-%pip install pycalphad_widgets-0.1.0-py3-none-any.whl
+%pip install calphad_ipywidget-0.1.0-py3-none-any.whl
+```
+
+```python
+from calphad_ipywidget import CalphadWidget
+
+w = CalphadWidget("my.tdb", elements=["Fe", "Cr", "Ni"], background=False)
+w
+```
+
+With `background=False` the calculation runs in the kernel's main thread, so there is no
+**Cancel calculation** button and other cells wait until it ends.
+
+A notebook used in both environments can decide by itself:
+
+```python
+import sys
+
+w = CalphadWidget("my.tdb", background="google.colab" not in sys.modules)
 ```
 
 ## Development

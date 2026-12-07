@@ -4,10 +4,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from pycalphad_widgets import CalphadWidget, StepResult, ValidationError
-from pycalphad_widgets.core.analysis import Axis, CalculationRequest, OneAxisAnalysis
-from pycalphad_widgets.core.results import Equilibrium, PhaseState, build_step_result
-from pycalphad_widgets.core.system import SystemDefinition
+from calphad_ipywidget import CalphadWidget, StepResult, ValidationError
+from calphad_ipywidget.core.analysis import Axis, CalculationRequest, OneAxisAnalysis
+from calphad_ipywidget.core.results import Equilibrium, PhaseState, build_step_result
+from calphad_ipywidget.core.system import SystemDefinition
 
 
 def request(start=300.0, stop=330.0, step=10.0):

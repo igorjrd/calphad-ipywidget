@@ -1,5 +1,5 @@
 [project]
-name = "pycalphad-widgets"
+name = "calphad-ipywidget"
 version = "0.1.0"
 description = "ipywidget (anywidget) that makes pycalphad easier to use in Google Colab and Jupyter"
 readme = "README.md"

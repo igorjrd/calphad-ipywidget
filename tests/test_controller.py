@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from pycalphad_widgets import CalphadWidget, ValidationError
-from pycalphad_widgets.backends.pycalphad_backend import PycalphadBackend
-from pycalphad_widgets.controller import Controller
-from pycalphad_widgets.core.catalog import DatabaseCatalog
+from calphad_ipywidget import CalphadWidget, ValidationError
+from calphad_ipywidget.backends.pycalphad_backend import PycalphadBackend
+from calphad_ipywidget.controller import Controller
+from calphad_ipywidget.core.catalog import DatabaseCatalog
 
 DEMO = Path(__file__).parent.parent / "examples" / "demo.tdb"
 
@@ -118,9 +118,9 @@ def test_widget_accepts_database_object_and_survives_bad_location():
     assert "missing" in broken.state["error"]
 
 
-@pytest.mark.parametrize("first", ["pycalphad", "pycalphad_widgets"])
+@pytest.mark.parametrize("first", ["pycalphad", "calphad_ipywidget"])
 def test_import_order_with_pycalphad_plugin_discovery(first):
-    code = f"import {first}; import pycalphad; from pycalphad_widgets import CalphadWidget"
+    code = f"import {first}; import pycalphad; from calphad_ipywidget import CalphadWidget"
     subprocess.run([sys.executable, "-c", code], check=True)
 
 

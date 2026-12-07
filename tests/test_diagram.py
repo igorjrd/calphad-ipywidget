@@ -5,10 +5,10 @@ import matplotlib
 import pycalphad
 import pytest
 
-from pycalphad_widgets import CalphadWidget, DiagramResult, ValidationError
-from pycalphad_widgets.core.analysis import AnalysisDraft, CalculationRequest, default_axes
-from pycalphad_widgets.core.diagram import PhaseEquilibrium, PhasePoint, build_diagram, triangle
-from pycalphad_widgets.core.system import SystemDefinition
+from calphad_ipywidget import CalphadWidget, DiagramResult, ValidationError
+from calphad_ipywidget.core.analysis import AnalysisDraft, CalculationRequest, default_axes
+from calphad_ipywidget.core.diagram import PhaseEquilibrium, PhasePoint, build_diagram, triangle
+from calphad_ipywidget.core.system import SystemDefinition
 
 matplotlib.use("Agg")
 

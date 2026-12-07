@@ -195,6 +195,39 @@ css = [
 ]
 
 [[package]]
+name = "calphad-ipywidget"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "anywidget" },
+    { name = "ipywidgets" },
+    { name = "pycalphad" },
+    { name = "scheil" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "jupyterlab" },
+    { name = "pytest" },
+    { name = "ruff" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "anywidget", specifier = ">=0.9.13" },
+    { name = "ipywidgets", specifier = ">=7.6" },
+    { name = "pycalphad", specifier = ">=0.12" },
+    { name = "scheil", specifier = ">=0.3.0" },
+]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "jupyterlab", specifier = ">=4.4" },
+    { name = "pytest", specifier = ">=8" },
+    { name = "ruff", specifier = ">=0.9" },
+]
+
+[[package]]
 name = "certifi"
 version = "2026.11.20"
 source = { registry = "https://pypi.org/simple" }
@@ -2381,39 +2414,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/ad/b3/74b9b73489a278cd072abbd751bd4dcab769b977b4e1103b21da17057c79/pycalphad-0.12.0-cp315-cp315t-macosx_11_0_arm64.whl", hash = "sha256:debd6b92c4c9125113a6868d5fe94d360a4b9b2e523b6f2c4080830c9918feea", size = 2536261, upload-time = "2026-11-10T03:39:51.481Z" },
     { url = "https://files.pythonhosted.org/packages/bf/53/ac26b23fe627113ec49413673fc84eb3f014d6d232f8314d5fca138f3d26/pycalphad-0.12.0-cp315-cp315t-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:267b26a4bd3d1e5f85974cb4816b8e772be24e80021dc4b6e797314eb9d47ae3", size = 6635323, upload-time = "2026-11-10T03:39:53.346Z" },
     { url = "https://files.pythonhosted.org/packages/bf/10/bdab00e54ddf7392897b94bb4d37fa96aa75bc544a8759614ad3fe61b232/pycalphad-0.12.0-cp315-cp315t-win_amd64.whl", hash = "sha256:bc4f026238c25fa447a87e2db2bd2ac70e95010702a12f48b11159da05d0ecb0", size = 2638605, upload-time = "2026-11-10T03:39:55.229Z" },
-]
-
-[[package]]
-name = "pycalphad-widgets"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "anywidget" },
-    { name = "ipywidgets" },
-    { name = "pycalphad" },
-    { name = "scheil" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "jupyterlab" },
-    { name = "pytest" },
-    { name = "ruff" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "anywidget", specifier = ">=0.9.13" },
-    { name = "ipywidgets", specifier = ">=7.6" },
-    { name = "pycalphad", specifier = ">=0.12" },
-    { name = "scheil", specifier = ">=0.3.0" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "jupyterlab", specifier = ">=4.4" },
-    { name = "pytest", specifier = ">=8" },
-    { name = "ruff", specifier = ">=0.9" },
 ]
 
 [[package]]

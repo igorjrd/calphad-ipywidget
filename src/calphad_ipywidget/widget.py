@@ -40,7 +40,8 @@ class CalphadWidget(anywidget.AnyWidget):
         Replaces the pycalphad adapter.
     background : bool, optional
         Whether the Calculate button computes in a thread, so that it can be cancelled
-        (default). ``run`` always computes in the calling cell.
+        (default). ``run`` always computes in the calling cell. Google Colab requires
+        ``False``.
     """
 
     _esm = _STATIC / "widget.js"

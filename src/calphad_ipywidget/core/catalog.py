@@ -61,7 +61,7 @@ def read_location(location: str) -> str:
     """Reads the text of a local path or an http(s) URL."""
     if is_url(location):
         request = urllib.request.Request(
-            normalize_url(location), headers={"User-Agent": "pycalphad-widgets"}
+            normalize_url(location), headers={"User-Agent": "calphad-ipywidget"}
         )
         with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
             data = response.read(MAX_BYTES + 1)

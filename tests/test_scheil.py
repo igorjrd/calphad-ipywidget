@@ -5,10 +5,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from pycalphad_widgets import CalphadWidget, ScheilResult, ValidationError
-from pycalphad_widgets.core.analysis import AnalysisDraft
-from pycalphad_widgets.core.results import Equilibrium, PhaseState
-from pycalphad_widgets.core.solidification import build_path
+from calphad_ipywidget import CalphadWidget, ScheilResult, ValidationError
+from calphad_ipywidget.core.analysis import AnalysisDraft
+from calphad_ipywidget.core.results import Equilibrium, PhaseState
+from calphad_ipywidget.core.solidification import build_path
 
 MASSES = (10.0, 30.0)
 

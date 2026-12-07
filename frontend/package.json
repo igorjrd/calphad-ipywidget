@@ -1,10 +1,10 @@
 {
-  "name": "pycalphad-widgets-frontend",
+  "name": "calphad-ipywidget-frontend",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit && esbuild src/widget.tsx src/widget.css --bundle --format=esm --target=es2020 --minify --outdir=../src/pycalphad_widgets/static",
-    "watch": "esbuild src/widget.tsx src/widget.css --bundle --format=esm --target=es2020 --sourcemap=inline --watch --outdir=../src/pycalphad_widgets/static"
+    "build": "tsc --noEmit && esbuild src/widget.tsx src/widget.css --bundle --format=esm --target=es2020 --minify --outdir=../src/calphad_ipywidget/static",
+    "watch": "esbuild src/widget.tsx src/widget.css --bundle --format=esm --target=es2020 --sourcemap=inline --watch --outdir=../src/calphad_ipywidget/static"
   },
   "dependencies": {
     "preact": "^11.2.0"

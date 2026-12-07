@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from pycalphad_widgets.backends.pycalphad_backend import PycalphadBackend
-from pycalphad_widgets.controller import Controller
-from pycalphad_widgets.core.catalog import DatabaseCatalog
-from pycalphad_widgets.jobs import CalculationCancelled, Job
+from calphad_ipywidget.backends.pycalphad_backend import PycalphadBackend
+from calphad_ipywidget.controller import Controller
+from calphad_ipywidget.core.catalog import DatabaseCatalog
+from calphad_ipywidget.jobs import CalculationCancelled, Job
 
 DEMO = Path(__file__).parent.parent / "examples" / "demo.tdb"
 
