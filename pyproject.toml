@@ -19,7 +19,7 @@ requires-python = ">=3.11"
 dependencies = [
     "anywidget>=0.9.13",
     "ipywidgets>=7.6",
-    "pycalphad>=0.12",
+    "pycalphad>=0.12.1",
     "scheil>=0.3.0",
 ]
 

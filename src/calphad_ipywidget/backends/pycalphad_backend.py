@@ -1,6 +1,6 @@
 """pycalphad backend. Only the ``backends/pycalphad_*`` modules import it.
 
-Surface used today (checked against the pycalphad 0.12.0 source):
+Surface used today (checked against the pycalphad 0.12.1 source):
 
 * public: ``pycalphad.Database`` and its ``elements``, ``species``, ``phases``,
   ``refstates`` and ``references`` attributes;

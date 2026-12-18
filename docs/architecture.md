@@ -32,7 +32,7 @@ dependency. Node is only needed to change the frontend; the compiled bundle is v
 
 Validation lives in Python. The frontend only sends what was typed and draws the `state`.
 
-## Use of the pycalphad API (0.12.0)
+## Use of the pycalphad API (0.12.1)
 
 | API | Status | Use here |
 |---|---|---|
