@@ -211,6 +211,7 @@ w.set_ternary(temperature=400, x_element="Cu", y_element="Mg")  # Al: bottom-lef
 result = w.run()
 
 w.plot()  # also w.plot(amount="mass", tielines=False, invariants=False)
+w.plot(x_range=(0, 0.3))  # part of the composition axis of a binary (no recalculation)
 result.boundaries  # two-phase lines; each point is a tie-line
 result.invariants  # three-phase equilibria
 result.to_dataframe()  # one row per tie-line

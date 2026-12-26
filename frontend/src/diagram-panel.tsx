@@ -2,7 +2,7 @@
 import { useState } from "preact/hooks";
 
 import { type Series, seriesStyle } from "./chart";
-import { Group } from "./components";
+import { Group, TextField } from "./components";
 import { DiagramChart } from "./diagram-chart";
 import { displaySymbol } from "./elements";
 import {
@@ -24,6 +24,7 @@ export function DiagramPanel(props: { state: State; send: Send; result: DiagramR
   const [tielines, setTielines] = useState(true);
   const [invariants, setInvariants] = useState(true);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [limits, setLimits] = useState<[string, string]>(["0", "1"]);
 
   const { system, analysis } = result.request;
   const ternary = analysis.kind === "ternary";
@@ -35,6 +36,8 @@ export function DiagramPanel(props: { state: State; send: Send; result: DiagramR
     ]),
   ].sort();
   const series: Series[] = names.map((name, index) => ({ name, values: [], ...seriesStyle(index) }));
+  const [from, to] = limits.map((text) => (text.trim() ? Number(text.replace(",", ".")) : NaN));
+  const validRange = from >= 0 && to <= 1 && from < to;
   const celsius = (kelvin: number) => kelvin - offset(unit);
   // Elements whose fraction identifies a composition: the plotted ones.
   const shownElements = ternary ? [analysis.x_element!, analysis.y_element!] : [analysis.x_element!];
@@ -82,6 +85,24 @@ export function DiagramPanel(props: { state: State; send: Send; result: DiagramR
           Three-phase equilibria
         </label>
       </div>
+      {!ternary && (
+        <div class="pcw-grid">
+          {(["from", "to"] as const).map((end, n) => (
+            <TextField
+              key={end}
+              label={`Composition ${end}`}
+              suffix={`${key}(${displaySymbol(analysis.x_element!)})`}
+              numeric
+              value={limits[n]}
+              invalid={!validRange}
+              onCommit={(text) => setLimits(n ? [limits[0], text] : [text, limits[1]])}
+            />
+          ))}
+        </div>
+      )}
+      {!ternary && !validRange && (
+        <p class="pcw-hint">Use two fractions between 0 and 1, the first one smaller.</p>
+      )}
       <DiagramChart
         result={result}
         amount={amount}
@@ -91,6 +112,7 @@ export function DiagramPanel(props: { state: State; send: Send; result: DiagramR
         invariants={invariants}
         names={names}
         hidden={hidden}
+        xRange={validRange ? [from, to] : [0, 1]}
       />
       <Legend series={series} hidden={hidden} onChange={setHidden} />
 

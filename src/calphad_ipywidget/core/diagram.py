@@ -163,8 +163,13 @@ class DiagramResult:
         ax=None,
         tielines: bool = True,
         invariants: bool = True,
+        x_range: tuple[float, float] | None = None,
     ):
-        """Matplotlib plot of the diagram; returns the ``Axes`` for further adjustments."""
+        """Matplotlib plot of the diagram; returns the ``Axes`` for further adjustments.
+
+        ``x_range`` shows part of the composition axis of a binary, as fractions in the basis
+        of ``amount``. The diagram is not recalculated.
+        """
         import matplotlib.pyplot as plt
 
         amount, offset = resolve_options(self.request, amount, temperature_unit)
@@ -172,6 +177,13 @@ class DiagramResult:
         analysis = self.request.analysis
         elements = self.request.system.elements
         ternary = self.kind == "ternary"
+        if x_range is not None:
+            if ternary:
+                raise ValueError("x_range applies to binary diagrams only.")
+            if not 0 <= x_range[0] < x_range[1] <= 1:
+                raise ValueError(
+                    "x_range needs two fractions between 0 and 1, in increasing order."
+                )
         if ax is None:
             _, ax = plt.subplots(figsize=(8, 6.5) if ternary else (8, 5.5))
         i = elements.index(analysis.x_element)
@@ -240,7 +252,7 @@ class DiagramResult:
             )
         else:
             degrees = "°C" if temperature_unit == "C" else "K"
-            ax.set_xlim(0, 1)
+            ax.set_xlim(*(x_range or (0, 1)))
             ax.set_ylim(analysis.axis.start - offset, analysis.axis.stop - offset)
             ax.set_xlabel(f"{basis} fraction of {analysis.x_element.title()}")
             ax.set_ylabel(f"Temperature ({degrees})")
