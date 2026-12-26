@@ -40,7 +40,8 @@ export interface Species {
   charge: number;
 }
 
-export type Kind = "one_axis" | "scheil" | "binary" | "ternary";
+export type Kind = "one_axis" | "scheil" | "binary" | "ternary" | "isopleth";
+export type Side = "a" | "b";
 
 export interface AnalysisDraft {
   kind: Kind;
@@ -62,6 +63,11 @@ export interface AnalysisDraft {
   y_element: string;
   composition_step: string;
   isotherm: string;
+  /** Material to material: independent elements of each one. */
+  material_a: Record<string, string>;
+  material_b: Record<string, string>;
+  balance_a: string;
+  balance_b: string;
 }
 
 export interface CalculationRequest {
@@ -72,6 +78,11 @@ export interface CalculationRequest {
     composition_basis?: "mole" | "mass";
     composition?: Record<string, number>;
     balance?: string;
+    /** Material to material only: fractions of the elements of each one. */
+    material_a?: Record<string, number>;
+    material_b?: Record<string, number>;
+    balance_a?: string;
+    balance_b?: string;
     pressure: number;
     phase_amount: "mole" | "mass";
     /** Diagrams only: elements on the axes and the dependent one. */
@@ -81,7 +92,7 @@ export interface CalculationRequest {
     composition_step?: number;
     /** Ternary only, in K. */
     temperature?: number;
-    /** One Axis and binary. */
+    /** One Axis, binary and material to material. */
     axis?: { variable: string; start: number; stop: number; step: number };
     /** Scheil only. */
     liquid_phase?: string;
@@ -100,6 +111,8 @@ export interface State {
   species: Species[];
   analysis: AnalysisDraft;
   balance_value: number | null;
+  /** Amount of the balance element of each material. */
+  material_balance: Record<Side, number | null>;
   /** Liquid phase that Scheil will use (empty if there is none). */
   liquid_phase: string;
   system_issues: Issue[];
@@ -177,6 +190,23 @@ export interface DiagramResult {
   elapsed: number;
 }
 
+/** Line where ``zero_phase`` has zero amount; ``x``/``w``: fraction of material B. */
+export interface ZeroLine {
+  zero_phase: string;
+  phases: string[];
+  temperatures: number[];
+  x: number[];
+  w: number[];
+}
+
+export interface IsoplethResult {
+  request: CalculationRequest;
+  lines: ZeroLine[];
+  invariants: { temperature: number; phases: string[]; x: number[]; w: number[] }[];
+  warnings: string[];
+  elapsed: number;
+}
+
 export interface Curve {
   name: string;
   label: string;
@@ -191,10 +221,11 @@ export interface PlotData {
   variables: string[];
 }
 
-export type Result = StepResult | ScheilResult | DiagramResult;
+export type Result = StepResult | ScheilResult | DiagramResult | IsoplethResult;
 
 export const isScheil = (result: Result): result is ScheilResult => "scheil" in result;
 export const isDiagram = (result: Result): result is DiagramResult => "boundaries" in result;
+export const isIsopleth = (result: Result): result is IsoplethResult => "lines" in result;
 
 export interface Progress {
   stage:

@@ -19,8 +19,8 @@ version requires another approach, create another backend and inject it with
 `CalphadWidget(..., backend=OtherBackend())`.
 
 `backend.supported_analyses` enables the "Calculate" button. `PycalphadBackend` handles
-`one_axis`, `scheil`, `binary` and `ternary`. The results (`StepResult` in `core/results.py`,
-`ScheilResult` in `core/solidification.py`, `DiagramResult` in `core/diagram.py`) do not
+`one_axis`, `scheil`, `binary`, `ternary` and `isopleth`. The results (`StepResult` in `core/results.py`,
+`ScheilResult` in `core/solidification.py`, `DiagramResult` in `core/diagram.py`, `IsoplethResult` in `core/isopleth.py`) do not
 depend on pycalphad: views, matplotlib plots and export use only them.
 
 ## Frontend
@@ -41,6 +41,7 @@ Validation lives in Python. The frontend only sends what was typed and draws the
 | `variables` (`get_mole_fractions`) | public | conditions and mass composition conversion |
 | `mapping.StepStrategy` | new | One Axis calculation |
 | `mapping.TielineStrategy` | new | binary diagrams and isothermal sections |
+| `mapping.IsoplethStrategy`, `variables.Component` | new in 0.13 | material to material |
 | `Workspace`, `as_property` | new, reactive API | stability check |
 | `equilibrium()` | today a layer over `Workspace` | not used |
 
@@ -175,6 +176,24 @@ and `TernaryStrategy` names are deprecated):
 
 The plot is drawn twice, in `core/diagram.py` (matplotlib) and `diagram-chart.tsx` (SVG); the
 phase colors are duplicated (`PHASE_COLORS` and `chart.tsx`).
+
+## Material-to-material execution
+
+`backends/pycalphad_isopleth.py`, with `IsoplethStrategy`:
+
+1. Each material is a `v.Component` of 100 g (mass basis) or 1 mol of atoms (mole basis), so
+   `v.X` of component B is the mass or mole fraction of material B.
+2. The basis is completed with as many elements as needed, held at zero (`v.X(el) = 0`).
+3. The axis ends at `1 - 1e-9`. At the limit pycalphad would use (`1 - 1e-16`), the solver
+   fails with "Constraint matrix is not square" when two or more components of the basis are
+   absent (seen with 0.13.0 and `COST507`, Al-Cu to Al-Mg-Si).
+4. `get_invariant_data` raises for the whole map when a node has no segment inside the section
+   (pycalphad 0.13.0, some materials lacking elements), so it is called one node at a time.
+5. `get_zpf_data` and `get_invariant_data` give the lines; `core/isopleth.py` adds the other
+   basis of the axis and joins the repeated invariants.
+
+The tests check points of the lines against equilibria written in element mass fractions,
+without components. There is no detector of missing lines, unlike `loose_ends` in diagrams.
 
 ## Cancellation
 

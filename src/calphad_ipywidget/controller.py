@@ -209,8 +209,9 @@ class Controller:
     # ------------------------------------------------------------------- analysis
 
     def update_analysis(self, patch: Mapping) -> None:
-        if "balance" in patch and str(patch["balance"]).upper() not in self.elements:
-            raise ValueError(f"The balance must be an element of the system: {patch['balance']!r}.")
+        for name in ("balance", "balance_a", "balance_b"):
+            if name in patch and str(patch[name]).upper() not in self.elements:
+                raise ValueError(f"The balance must be an element of the system: {patch[name]!r}.")
         masses = self.info.molar_masses if self.info else {}
         self.draft.update(patch, masses)
         self.draft.sync_elements(self.elements)
@@ -390,6 +391,7 @@ class Controller:
             "analysis": self.draft.to_dict(),
             "plot": {"x": self.plot_x, "y": list(self.plot_y)},
             "balance_value": self.draft.balance_value(),
+            "material_balance": {s: self.draft.material_balance(s) for s in ("a", "b")},
             "liquid_phase": default_liquid(sorted(selected), self.draft.liquid_phase),
             "axis_elements": default_axes(
                 self.elements, self.draft.x_element, self.draft.y_element

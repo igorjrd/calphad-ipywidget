@@ -37,11 +37,14 @@ export function AnalysisView({ state, send }: { state: State; send: Send }) {
           ["scheil", "Scheil: solidification without diffusion in the solid"],
           ["binary", "Binary phase diagram"],
           ["ternary", "Ternary phase diagram: isothermal section"],
+          ["isopleth", "Material to material: section between two compositions"],
         ]}
         onChange={(value) => update({ kind: value })}
       />
 
-      {diagram ? (
+      {draft.kind === "isopleth" ? (
+        <IsoplethSettings state={state} send={send} invalid={invalid} />
+      ) : diagram ? (
         <DiagramSettings state={state} send={send} invalid={invalid} />
       ) : (
         <>
@@ -203,6 +206,63 @@ function DiagramSettings(props: { state: State; send: Send; invalid: (field: str
       <p class="pcw-hint">
         Diagrams can take from seconds to several minutes, depending on the number of phases.
         Redundant phases slow the mapping and may leave gaps.
+      </p>
+    </>
+  );
+}
+
+function IsoplethSettings(props: { state: State; send: Send; invalid: (field: string) => boolean }) {
+  const { state, send, invalid } = props;
+  const draft = state.analysis;
+  const update = (patch: Record<string, unknown>) => send("update_analysis", patch);
+  const unit = COMPOSITION_UNITS[draft.composition_unit];
+  const degrees = temperatureSymbol(draft.temperature_unit);
+  const field = (name: "start" | "stop" | "step" | "composition_step" | "pressure", label: string, suffix: string) => (
+    <TextField
+      label={label}
+      suffix={suffix}
+      numeric
+      value={draft[name]}
+      invalid={invalid(name)}
+      onCommit={(text) => update({ [name]: text })}
+    />
+  );
+  return (
+    <>
+      <Select
+        label="Composition unit"
+        value={draft.composition_unit}
+        options={Object.entries(COMPOSITION_UNITS).map(([key, u]) => [key, u.label])}
+        onChange={(value) => update({ composition_unit: value })}
+      />
+      {(["a", "b"] as const).map((side) => (
+        <Group key={side} title={`Material ${side.toUpperCase()}`}>
+          <CompositionTable state={state} send={send} suffix={unit.suffix} invalid={invalid} material={side} />
+        </Group>
+      ))}
+      <Group title="Axes">
+        <div class="pcw-grid">
+          <Select
+            label="Temperature unit"
+            value={draft.temperature_unit}
+            options={[
+              ["C", "°C"],
+              ["K", "K"],
+            ]}
+            onChange={(value) => update({ temperature_unit: value })}
+          />
+          {field("start", "Minimum", degrees)}
+          {field("stop", "Maximum", degrees)}
+          {field("step", "Step", degrees)}
+          {field("composition_step", "Material B step", "%")}
+        </div>
+      </Group>
+      <Group title="Conditions">
+        <div class="pcw-grid">{field("pressure", "Pressure", "Pa")}</div>
+      </Group>
+      <p class="pcw-hint">
+        The horizontal axis goes from material A to material B. Elements you leave blank are
+        absent from that material. It can take from seconds to several minutes.
       </p>
     </>
   );

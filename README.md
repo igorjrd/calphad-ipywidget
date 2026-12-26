@@ -232,8 +232,42 @@ legend that hides phases and CSV export.
   test database for Al-Fe, excluding the redundant `B2_BCC` phase recovers the missing
   Fe-rich solidus and liquidus. The warning is a heuristic: absence of it is no proof that the
   diagram is complete.
-* **Not supported:** liquidus projections, isopleths, and systems with a different number of
+* **Not supported:** liquidus projections, and systems with a different number of
   elements than the diagram.
+
+## Material to material
+
+Temperature against the composition of mixtures of two materials, for any number of elements
+(an isopleth). Choose **Material to material** under "Analysis type", or from Python:
+
+```python
+w = CalphadWidget("steels.tdb", elements=["Fe", "Cr", "Ni"])
+w.set_isopleth(
+    balance_a="Fe",
+    material_a={"Cr": 18, "Ni": 8},  # Fe-18Cr-8Ni
+    balance_b="Ni",
+    material_b={"Cr": 20},  # Ni-20Cr
+    composition_unit="mass_percent",  # or mole_percent, mass_fraction, mole_fraction
+    temperature_unit="C",
+    start=400,
+    stop=1600,
+    step=10,
+    composition_step=1,  # % of material B
+)
+result = w.run()
+
+w.plot()  # also w.plot(amount="mole", x_range=(0, 0.3), invariants=False)
+result.lines  # each one: a phase with zero amount, the other phases, temperatures and x, w
+result.invariants
+result.to_dataframe()
+result.to_csv("section.csv")
+```
+
+The horizontal axis is the fraction of material B, in the basis in which the materials were
+given. Each element of the system must be in at least one material. A line is where its phase
+has zero amount: the phase appears on one side and is absent on the other. Unlike in a binary
+diagram, there are no tie-lines, and the regions are not labelled: hover a line to see the
+phases next to it.
 
 ## Cancelling a calculation
 

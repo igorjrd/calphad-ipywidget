@@ -168,6 +168,13 @@ class CalphadWidget(anywidget.AnyWidget):
             fields["isotherm"] = fields.pop("temperature")
         return self._apply(self._controller.update_analysis, {"kind": "ternary", **fields})
 
+    def set_isopleth(self, **fields) -> CalphadWidget:
+        """Selects the material-to-material analysis (isopleth) and changes fields:
+        ``material_a`` and ``material_b`` (dicts of amounts in ``composition_unit``),
+        ``balance_a``, ``balance_b``, ``temperature_unit``, ``start``, ``stop``, ``step``
+        (temperature), ``composition_step`` (% of material B) and ``pressure``."""
+        return self._apply(self._controller.update_analysis, {"kind": "isopleth", **fields})
+
     def set_plot(self, x: str | None = None, y: str | Iterable[str] | None = None) -> CalphadWidget:
         """Axes of the "Custom plot" view of a One Axis result, e.g.
         ``set_plot(x="T", y=["H", "CP"])``. ``result.values`` documents the expressions."""
@@ -213,6 +220,8 @@ class CalphadWidget(anywidget.AnyWidget):
             raise ValueError(
                 "No result yet: use the Calculate button (Analysis tab) or widget.run()."
             )
-        kwargs.setdefault("amount", self._controller.draft.phase_amount)
+        # Material to material keeps the basis in which the materials were given.
+        if self.result.request.analysis.kind != "isopleth":
+            kwargs.setdefault("amount", self._controller.draft.phase_amount)
         kwargs.setdefault("temperature_unit", self._controller.draft.temperature_unit)
         return self.result.plot(**kwargs)

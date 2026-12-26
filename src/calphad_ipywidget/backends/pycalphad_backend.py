@@ -11,7 +11,7 @@ Surface used today (checked against the pycalphad 0.13.0 source):
 * internal: ``pycalphad.core.utils.filter_phases`` and ``unpack_species``.
 
 The Scheil analysis lives in ``pycalphad_scheil.py`` and the phase diagrams in
-``pycalphad_diagram.py``.
+``pycalphad_diagram.py``; material-to-material sections in ``pycalphad_isopleth.py``.
 """
 
 from __future__ import annotations
@@ -44,7 +44,9 @@ class _Handle:
 
 
 class PycalphadBackend:
-    supported_analyses: frozenset[str] = frozenset({"one_axis", "scheil", "binary", "ternary"})
+    supported_analyses: frozenset[str] = frozenset(
+        {"one_axis", "scheil", "binary", "ternary", "isopleth"}
+    )
 
     def __init__(self, check_stability: bool = True, properties: bool = True):
         #: ``False`` disables the stability check even when the analysis asks for it.
@@ -159,6 +161,10 @@ class PycalphadBackend:
                 _element_masses(handle.database, request),
                 progress,
             )
+        if request.analysis.kind == "isopleth":
+            from .pycalphad_isopleth import run_isopleth
+
+            return run_isopleth(handle.database, request, progress)
         if request.analysis.kind in DIAGRAMS:
             from .pycalphad_diagram import run_diagram
 
