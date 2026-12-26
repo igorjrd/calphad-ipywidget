@@ -53,6 +53,7 @@ export interface AnalysisDraft {
   step: string;
   pressure: string;
   phase_amount: string;
+  check_stability: boolean;
   liquid_phase: string;
   scheil_step: string;
   stop_liquid: string;

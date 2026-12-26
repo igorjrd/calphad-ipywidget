@@ -67,25 +67,31 @@ Points of attention:
 3. Extracts the composition sets from each point of the lines (`strategy.zpf_lines`): phase
    mole fraction, composition (reordered to match `system.elements`) and molar mass. It does
    not use `get_data`.
-4. Checks stability (below) and hands the segments to `build_step_result`, which sorts by
+4. Checks stability if requested (below) and hands the segments to `build_step_result`, which sorts by
    temperature, names miscibility gaps (`PHASE`, `PHASE#2`) by closest composition,
    computes the mass fractions, assembles the composition of each phase (`None` where it
    does not exist) and lists the transitions.
 
 ### Metastable equilibria
 
-The results were compared with point-by-point calculations in `Workspace` (measured with
-pycalphad 0.12.1). In Pb-Sn and in
-Fe-Cr-Co-Nb-Ti (`mc_fecocrnbti` database from the pycalphad tests) they agreed to about
-1e-9. In Al-Co-Cr-Ni (`alcocrni`, 15 Al, 10 Co, 20 Cr, mol %) there were differences both
-ways: at some temperatures the point calculation failed to find a phase that `StepStrategy`
-found; near 1250 K `StepStrategy` ended up metastable (about 10 to 20 J/mol above), without
-noticing a second `L12_FCC`. Increasing the point density of the global search, tightening
-the tolerance and reducing the step did not solve it.
+Every point of the mapping was compared with an independent `Workspace` equilibrium, using
+databases from the pycalphad tests at 101325 Pa: Pb-Sn (`pbsn`, 40 Sn, 300-700 K),
+Al-Co-Cr-Ni (`alcocrni`, 15 Al, 10 Co, 20 Cr, mol %, several ranges and steps between
+500 and 2500 K) and Fe-Cr-Co-Nb-Ti (`mc_fecocrnbti`, equiatomic, 600-2200 K).
 
-That is why the backend recomputes in `Workspace` the central point of each segment and
-about 20 equally spaced points, and warns when the independent Gibbs energy is more than
-1 J/mol lower. It is a sampling detector, not a correction.
+With pycalphad 0.13.0 the two agreed to better than 1e-9 (relative) at every point.
+
+With 0.12.1 they differed, both ways: at some temperatures the point calculation missed a
+phase that `StepStrategy` found (up to 7 J/mol), and near 1250 K in Al-Co-Cr-Ni
+`StepStrategy` could end up metastable (up to 46 J/mol, depending on range and step).
+
+For that reason the check is optional and off by default (`check_stability` in
+`OneAxisAnalysis`, a checkbox in the Analysis step): it took 74 to 81% of the run time in the
+three systems above. When on, the backend recomputes in `Workspace` the central point of each
+segment and about 20 equally spaced points, and warns when the independent Gibbs energy is more
+than 1 J/mol lower. It is a sampling detector, not a correction. Since 0.13.0 both methods share
+the same candidate search, so their agreement does not prove a global minimum.
+`PycalphadBackend(check_stability=False)` disables it whatever the analysis asks.
 
 ### Other axis variables (not implemented)
 

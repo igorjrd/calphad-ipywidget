@@ -102,6 +102,17 @@ export function AnalysisView({ state, send }: { state: State; send: Send }) {
                     onCommit={(text) => update({ pressure: text })}
                   />
                 </div>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={draft.check_stability}
+                    onChange={(event) => update({ check_stability: event.currentTarget.checked })}
+                  />
+                  Check for metastable equilibria (slower)
+                </label>
+                <p class="pcw-hint">
+                  Recalculates sample points independently and warns about a lower energy.
+                </p>
               </Group>
             </>
           )}

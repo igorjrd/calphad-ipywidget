@@ -142,7 +142,8 @@ class CalphadWidget(anywidget.AnyWidget):
 
     def set_one_axis(self, **fields) -> CalphadWidget:
         """Selects the One Axis analysis and changes fields,
-        e.g. ``set_one_axis(composition={"CR": 18})``."""
+        e.g. ``set_one_axis(composition={"CR": 18})``. ``check_stability=True`` recomputes
+        sample points to detect metastable equilibria (off by default, much slower)."""
         return self._apply(self._controller.update_analysis, {"kind": "one_axis", **fields})
 
     def set_scheil(self, **fields) -> CalphadWidget:

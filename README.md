@@ -95,17 +95,16 @@ legend that hides series), with a data table and CSV export:
 
 Things to know:
 
-* **Time:** on the development machine, a binary alloy takes about 1 s; alloys with 4 to 5
-  elements, 45 to 50 s.
-* **Metastability warning:** `StepStrategy` may follow a metastable equilibrium without
-  noticing. The widget recomputes a sample of the points independently and warns when it
-  finds a lower energy. The check is by sampling (it can miss narrow ranges) and does not
-  fix the result. It takes about a third of the time and can be turned off:
+* **Time:** on the development machine, One Axis takes about 0.1 s for a binary alloy and
+  about 1 s for alloys with 4 to 5 elements (test databases, 10 K step).
+* **Metastability check (off by default):** `StepStrategy` may follow a metastable equilibrium
+  without noticing. Tick **Check for metastable equilibria** in the Analysis step to recompute a
+  sample of the points independently and get a warning when a lower energy is found. The check
+  is by sampling (it can miss narrow ranges), does not fix the result and makes the calculation
+  several times slower. From Python:
 
 ```python
-from calphad_ipywidget.backends.pycalphad_backend import PycalphadBackend
-
-CalphadWidget("my.tdb", backend=PycalphadBackend(check_stability=False))
+w.set_one_axis(check_stability=True)
 ```
 
 ## Properties and free axes (One Axis)

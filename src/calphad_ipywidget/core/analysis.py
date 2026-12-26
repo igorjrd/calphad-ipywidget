@@ -48,6 +48,7 @@ class OneAxisAnalysis:
     pressure: float = 101325.0  # Pa
     moles: float = 1.0
     phase_amount: str = "mole"  # basis of the phase amounts in the result
+    check_stability: bool = False  # recompute sample points to detect metastable stretches
     kind: str = "one_axis"
 
     def to_dict(self) -> dict:
@@ -172,6 +173,7 @@ class AnalysisDraft:
     step: str = "10"
     pressure: str = "101325"
     phase_amount: str = "mole"
+    check_stability: bool = False  # One Axis only
     # Scheil
     liquid_phase: str = ""  # empty: automatic choice
     scheil_step: str = "1"  # K
@@ -209,8 +211,8 @@ class AnalysisDraft:
         for name, value in patch.items():
             if name == "composition":
                 self.composition.update({k.upper(): str(v) for k, v in value.items()})
-            elif name == "compare_equilibrium":
-                self.compare_equilibrium = bool(value)
+            elif name in ("check_stability", "compare_equilibrium"):
+                setattr(self, name, bool(value))
             elif name in ("liquid_phase", "x_element", "y_element"):
                 setattr(self, name, str(value).upper())
             elif name not in ("temperature_unit", "composition_unit", "balance"):
@@ -350,6 +352,7 @@ class AnalysisDraft:
             balance=self.balance,
             pressure=pressure,
             phase_amount=self.phase_amount,
+            check_stability=self.check_stability,
         )
         return analysis, []
 

@@ -166,3 +166,28 @@ def test_plot(pbsn):
 def test_run_without_composition_fails_cleanly():
     with pytest.raises(ValidationError):
         CalphadWidget().run()
+
+
+@pytest.mark.parametrize(
+    ("requested", "allowed", "runs"),
+    [(False, True, False), (True, True, True), (True, False, False)],
+)
+def test_stability_check_is_optional(monkeypatch, requested, allowed, runs):
+    import pycalphad
+
+    from calphad_ipywidget.backends import pycalphad_backend
+
+    calls = []
+    monkeypatch.setattr(
+        pycalphad_backend, "_check_stability", lambda *args: calls.append(args) or ["checked"]
+    )
+    widget = CalphadWidget(
+        Path(pycalphad.__file__).parent / "tests" / "databases" / "pbsn.tdb",
+        elements=["Pb", "Sn"],
+        backend=pycalphad_backend.PycalphadBackend(check_stability=allowed),
+    )
+    assert widget.state["analysis"]["check_stability"] is False
+    widget.set_one_axis(composition={"Sn": 40}, check_stability=requested)
+    result = widget.run()
+    assert bool(calls) is runs
+    assert ("checked" in result.warnings) is runs

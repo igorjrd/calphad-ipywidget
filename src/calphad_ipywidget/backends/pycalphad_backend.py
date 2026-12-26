@@ -47,7 +47,7 @@ class PycalphadBackend:
     supported_analyses: frozenset[str] = frozenset({"one_axis", "scheil", "binary", "ternary"})
 
     def __init__(self, check_stability: bool = True, properties: bool = True):
-        #: Checks result points against independently computed equilibria.
+        #: ``False`` disables the stability check even when the analysis asks for it.
         self.check_stability = check_stability
         #: Computes thermodynamic properties along the One Axis result.
         self.properties = properties
@@ -196,7 +196,7 @@ class PycalphadBackend:
             )
         if self.properties:
             segments = _add_activities(dbf, request, segments)
-        if self.check_stability:
+        if self.check_stability and request.analysis.check_stability:
             warnings += _check_stability(dbf, strategy, request, progress)
         return build_step_result(
             request,
