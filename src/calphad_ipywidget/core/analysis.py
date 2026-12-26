@@ -25,7 +25,7 @@ COMPOSITION_UNITS = {
 }
 TEMPERATURE_UNITS = {"K": 0.0, "C": 273.15}  # offset to Kelvin
 PHASE_AMOUNTS = ("mole", "mass")
-KINDS = ("one_axis", "scheil", "binary", "ternary")
+KINDS = ("one_axis", "scheil", "binary", "ternary", "isopleth")
 DIAGRAMS = ("binary", "ternary")
 
 
@@ -48,6 +48,7 @@ class OneAxisAnalysis:
     pressure: float = 101325.0  # Pa
     moles: float = 1.0
     phase_amount: str = "mole"  # basis of the phase amounts in the result
+    check_stability: bool = False  # recompute sample points to detect metastable stretches
     kind: str = "one_axis"
 
     def to_dict(self) -> dict:
@@ -106,7 +107,27 @@ class TernaryAnalysis:
         return asdict(self)
 
 
-Analysis = OneAxisAnalysis | ScheilAnalysis | BinaryAnalysis | TernaryAnalysis
+@dataclass(frozen=True)
+class IsoplethAnalysis:
+    """Material to material: temperature against the fraction of material B in mixtures of
+    two materials of fixed composition."""
+
+    composition_basis: str  # "mole" or "mass": of the materials and of the axis
+    material_a: dict[str, float]  # fractions (0-1) of the elements present
+    material_b: dict[str, float]
+    balance_a: str
+    balance_b: str
+    axis: Axis  # temperature in K
+    composition_step: float = 0.02  # fraction of material B
+    pressure: float = 101325.0  # Pa
+    phase_amount: str = "mole"  # not used: the result holds both bases
+    kind: str = "isopleth"
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+Analysis = OneAxisAnalysis | ScheilAnalysis | BinaryAnalysis | TernaryAnalysis | IsoplethAnalysis
 
 
 def default_axes(elements: Sequence[str], x: str = "", y: str = "") -> tuple[str, str]:
@@ -172,6 +193,7 @@ class AnalysisDraft:
     step: str = "10"
     pressure: str = "101325"
     phase_amount: str = "mole"
+    check_stability: bool = False  # One Axis only
     # Scheil
     liquid_phase: str = ""  # empty: automatic choice
     scheil_step: str = "1"  # K
@@ -182,6 +204,11 @@ class AnalysisDraft:
     y_element: str = ""
     composition_step: str = "2"  # mol %
     isotherm: str = "800"  # temperature of the ternary section
+    # material to material: each with its own balance; a blank amount means none
+    material_a: dict[str, str] = field(default_factory=dict)
+    material_b: dict[str, str] = field(default_factory=dict)
+    balance_a: str = ""
+    balance_b: str = ""
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -206,14 +233,23 @@ class AnalysisDraft:
             self._convert_composition(patch["composition_unit"], molar_masses)
         if "balance" in patch:
             self._change_balance(str(patch["balance"]).upper())
+        for side in ("a", "b"):
+            if f"balance_{side}" in patch:
+                self._change_material_balance(side, str(patch[f"balance_{side}"]).upper())
         for name, value in patch.items():
-            if name == "composition":
-                self.composition.update({k.upper(): str(v) for k, v in value.items()})
-            elif name == "compare_equilibrium":
-                self.compare_equilibrium = bool(value)
+            if name in ("composition", "material_a", "material_b"):
+                getattr(self, name).update({k.upper(): str(v) for k, v in value.items()})
+            elif name in ("check_stability", "compare_equilibrium"):
+                setattr(self, name, bool(value))
             elif name in ("liquid_phase", "x_element", "y_element"):
                 setattr(self, name, str(value).upper())
-            elif name not in ("temperature_unit", "composition_unit", "balance"):
+            elif name not in (
+                "temperature_unit",
+                "composition_unit",
+                "balance",
+                "balance_a",
+                "balance_b",
+            ):
                 setattr(self, name, str(value))
 
     def sync_elements(self, elements: Sequence[str]) -> None:
@@ -223,6 +259,15 @@ class AnalysisDraft:
         self.composition = {
             el: self.composition.get(el, "") for el in elements if el != self.balance
         }
+        if self.balance_a not in elements:
+            self.balance_a = "FE" if "FE" in elements else next(iter(elements), "")
+        if self.balance_b not in elements:
+            others = [el for el in elements if el != self.balance_a]
+            self.balance_b = "NI" if "NI" in others else next(iter(others), self.balance_a)
+        for side in ("a", "b"):
+            values, balance = getattr(self, f"material_{side}"), getattr(self, f"balance_{side}")
+            kept = {el: values.get(el, "") for el in elements if el != balance}
+            setattr(self, f"material_{side}", kept)
 
     def balance_value(self) -> float | None:
         """Amount of the balance element, in the current unit."""
@@ -230,6 +275,29 @@ class AnalysisDraft:
         if any(v is None for v in values):
             return None
         return COMPOSITION_UNITS[self.composition_unit][1] - sum(values)
+
+    def material_balance(self, side: str) -> float | None:
+        """Amount of the balance element of material ``"a"`` or ``"b"``; blanks count as 0."""
+        texts = getattr(self, f"material_{side}").values()
+        values = [parse_number(v) if v.strip() else 0.0 for v in texts]
+        if any(v is None for v in values):
+            return None
+        # Rounded so that, e.g., 33.3 + 66.7 leaves exactly nothing.
+        return round(COMPOSITION_UNITS[self.composition_unit][1] - sum(values), 9) + 0.0
+
+    def _change_material_balance(self, side: str, element: str) -> None:
+        previous = getattr(self, f"balance_{side}")
+        if element == previous:
+            return
+        rest = self.material_balance(side)
+        values = getattr(self, f"material_{side}")
+        # Nothing typed yet: there is no amount to hand over to the previous balance.
+        typed = any(v.strip() for v in values.values())
+        values.pop(element, None)
+        setattr(self, f"balance_{side}", element)
+        if previous:
+            known = typed and rest is not None and rest > 0
+            values[previous] = format_number(rest) if known else ""
 
     def _change_balance(self, element: str) -> None:
         if element == self.balance:
@@ -254,6 +322,7 @@ class AnalysisDraft:
             return
         old_basis, old_scale = COMPOSITION_UNITS[self.composition_unit]
         new_basis, new_scale = COMPOSITION_UNITS[unit]
+        # Each composition is converted on its own, all from the current unit.
         values = {k: parse_number(v) for k, v in self.composition.items()}
         if old_basis == new_basis:
             for element, value in values.items():
@@ -280,7 +349,37 @@ class AnalysisDraft:
             else:
                 # No way to convert: clearing is better than silently reinterpreting.
                 self.composition = dict.fromkeys(self.composition, "")
+        for side in ("a", "b"):
+            self._convert_material(side, unit, molar_masses)
         self.composition_unit = unit
+
+    def _convert_material(self, side: str, unit: str, molar_masses: Mapping[str, float]) -> None:
+        old_basis, old_scale = COMPOSITION_UNITS[self.composition_unit]
+        new_basis, new_scale = COMPOSITION_UNITS[unit]
+        texts = getattr(self, f"material_{side}")
+        rest = self.material_balance(side)
+        balance = getattr(self, f"balance_{side}")
+        values = {el: parse_number(v) for el, v in texts.items() if v.strip()}
+        power = 0 if old_basis == new_basis else 1 if new_basis == "mass" else -1
+        convertible = (
+            rest is not None
+            and rest >= 0
+            and all(v >= 0 for v in values.values())
+            and (not power or all(molar_masses.get(el, 0) > 0 for el in [*values, balance]))
+        )
+        if not convertible:
+            converted = dict.fromkeys(texts, "")
+        else:
+            amounts = {**values, balance: rest}
+            weighted = {
+                el: x * (molar_masses[el] ** power if power else 1) for el, x in amounts.items()
+            }
+            total = sum(weighted.values()) if power else old_scale
+            converted = {
+                el: format_number(weighted[el] / total * new_scale, 6) if el in values else ""
+                for el in texts
+            }
+        setattr(self, f"material_{side}", converted)
 
     def build(
         self, elements: Sequence[str], phases: Sequence[str] = ()
@@ -289,6 +388,8 @@ class AnalysisDraft:
         issues: list[Issue] = []
         if self.kind in DIAGRAMS:
             return self._build_diagram(elements, issues)
+        if self.kind == "isopleth":
+            return self._build_isopleth(elements, issues)
         composition = self._build_composition(elements, issues)
         if self.kind == "scheil":
             return self._build_scheil(elements, phases, composition, issues)
@@ -350,6 +451,68 @@ class AnalysisDraft:
             balance=self.balance,
             pressure=pressure,
             phase_amount=self.phase_amount,
+            check_stability=self.check_stability,
+        )
+        return analysis, []
+
+    def _build_material(self, side: str, elements: Sequence[str], issues: list) -> dict:
+        scale = COMPOSITION_UNITS[self.composition_unit][1]
+        name, field_name = side.upper(), f"material_{side}"
+        texts = getattr(self, field_name)
+        balance = getattr(self, f"balance_{side}")
+        material: dict[str, float] = {}
+        for element in elements:
+            text = texts.get(element, "").strip()
+            if element == balance or not text:
+                continue
+            value = parse_number(text)
+            if value is None or not 0 <= value <= scale:
+                message = f"Material {name}: {element.title()} must be between 0 and {scale:g}."
+                issues.append(Issue(f"{field_name}.{element}", message))
+            elif value > 0:
+                material[element] = value / scale
+        if balance not in elements:
+            issues.append(Issue(f"balance_{side}", f"Choose the balance of material {name}."))
+        elif (rest := 1 - sum(material.values())) < -1e-9:
+            message = f"Material {name}: the amounts add up to more than {scale:g}."
+            issues.append(Issue(field_name, message))
+        elif rest > 1e-9:  # none left is fine: the material does not have the balance element
+            material[balance] = rest
+        return material
+
+    def _build_isopleth(self, elements: Sequence[str], issues: list):
+        if len(elements) < 2:
+            issues.append(Issue("elements", "Material to material needs at least 2 elements."))
+            return None, issues
+        a = self._build_material("a", elements, issues)
+        b = self._build_material("b", elements, issues)
+        axis = self._temperature_axis(issues)
+        step = parse_number(self.composition_step)
+        if step is None or not 0.1 <= step <= 10:
+            message = "The composition step must be between 0.1 and 10 %."
+            issues.append(Issue("composition_step", message))
+        pressure = self._pressure(issues)
+        if not issues:
+            unused = [el.title() for el in elements if el not in a and el not in b]
+            if unused:
+                message = (
+                    f"{', '.join(unused)}: in neither material. Give an amount or remove it "
+                    "from the system."
+                )
+                issues.append(Issue("elements", message))
+            elif all(abs(a.get(el, 0) - b.get(el, 0)) < 1e-9 for el in elements):
+                issues.append(Issue("material_b", "The two materials have the same composition."))
+        if issues:
+            return None, issues
+        analysis = IsoplethAnalysis(
+            composition_basis=COMPOSITION_UNITS[self.composition_unit][0],
+            material_a=a,
+            material_b=b,
+            balance_a=self.balance_a,
+            balance_b=self.balance_b,
+            axis=axis,
+            composition_step=step / 100,
+            pressure=pressure,
         )
         return analysis, []
 

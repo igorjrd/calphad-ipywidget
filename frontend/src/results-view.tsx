@@ -1,9 +1,10 @@
 import { Empty } from "./components";
 import { DiagramPanel } from "./diagram-panel";
 import { displaySymbol } from "./elements";
+import { IsoplethPanel, materialName } from "./isopleth-panel";
 import { ResultPanel } from "./result-panel";
 import { ScheilPanel } from "./scheil-panel";
-import { isDiagram, isScheil, type PlotData, type Result, type Send, type State } from "./types";
+import { isDiagram, isIsopleth, isScheil, type PlotData, type Result, type Send, type State } from "./types";
 
 const round = (value: number) => Number(value.toPrecision(8));
 
@@ -24,7 +25,9 @@ export function ResultsView(props: {
         </p>
       )}
       <Summary result={result} />
-      {isDiagram(result) ? (
+      {isIsopleth(result) ? (
+        <IsoplethPanel state={state} result={result} />
+      ) : isDiagram(result) ? (
         <DiagramPanel state={state} send={send} result={result} />
       ) : isScheil(result) ? (
         <ScheilPanel state={state} send={send} result={result} />
@@ -44,7 +47,16 @@ function Summary({ result }: { result: Result }) {
     ["Step", `${analysis.step} K`],
     ["Final liquid", `${round((analysis.stop_liquid ?? 0) * 100)} %`],
   ];
-  if (analysis.kind === "binary" || analysis.kind === "ternary") {
+  if (analysis.kind === "isopleth") {
+    const { start, stop, step } = analysis.axis!;
+    kind = "Material to material";
+    conditions = [
+      ["Material A", materialName(result.request, "a")],
+      ["Material B", materialName(result.request, "b")],
+      ["Temperature", `${round(start - 273.15)} to ${round(stop - 273.15)} °C, step ${round(step)} K`],
+      ["Material B step", `${round(analysis.composition_step! * 100)} %`],
+    ];
+  } else if (analysis.kind === "binary" || analysis.kind === "ternary") {
     kind = analysis.kind === "binary" ? "Binary diagram" : "Isothermal section";
     const at = (kelvin: number) => `${round(kelvin - 273.15)} °C (${round(kelvin)} K)`;
     conditions = [

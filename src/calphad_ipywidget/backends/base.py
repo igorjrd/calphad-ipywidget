@@ -12,11 +12,12 @@ from typing import Any, Protocol
 from ..core.analysis import CalculationRequest
 from ..core.catalog import DatabaseSource
 from ..core.diagram import DiagramResult
+from ..core.isopleth import IsoplethResult
 from ..core.results import StepResult
 from ..core.solidification import ScheilResult
 from ..core.system import DatabaseInfo, PhaseOption, SpeciesInfo
 
-Result = StepResult | ScheilResult | DiagramResult
+Result = StepResult | ScheilResult | DiagramResult | IsoplethResult
 
 
 class AnalysisNotSupported(NotImplementedError):

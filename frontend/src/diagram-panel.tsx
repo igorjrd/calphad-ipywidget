@@ -3,6 +3,7 @@ import { useState } from "preact/hooks";
 
 import { type Series, seriesStyle } from "./chart";
 import { Group } from "./components";
+import { CompositionRange, useCompositionRange } from "./composition-range";
 import { DiagramChart } from "./diagram-chart";
 import { displaySymbol } from "./elements";
 import {
@@ -24,6 +25,7 @@ export function DiagramPanel(props: { state: State; send: Send; result: DiagramR
   const [tielines, setTielines] = useState(true);
   const [invariants, setInvariants] = useState(true);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const compositionRange = useCompositionRange();
 
   const { system, analysis } = result.request;
   const ternary = analysis.kind === "ternary";
@@ -82,6 +84,7 @@ export function DiagramPanel(props: { state: State; send: Send; result: DiagramR
           Three-phase equilibria
         </label>
       </div>
+      {!ternary && <CompositionRange {...compositionRange} suffix={`${key}(${displaySymbol(analysis.x_element!)})`} />}
       <DiagramChart
         result={result}
         amount={amount}
@@ -91,6 +94,7 @@ export function DiagramPanel(props: { state: State; send: Send; result: DiagramR
         invariants={invariants}
         names={names}
         hidden={hidden}
+        xRange={compositionRange.range}
       />
       <Legend series={series} hidden={hidden} onChange={setHidden} />
 

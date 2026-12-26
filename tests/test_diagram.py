@@ -143,3 +143,15 @@ def test_widget_background_run_and_cancel():
     widget._on_message(widget, {"command": "run", "payload": {}}, [])
     assert widget.wait(60)
     assert widget.result is not None and not widget.state["running"]
+
+
+def test_binary_plot_composition_range():
+    widget = CalphadWidget(DATABASES / "pbsn.tdb", elements=["Pb", "Sn"])
+    widget.set_binary(temperature_unit="K", start=300, stop=700, step=20, composition_step=5)
+    result = widget.run()
+    assert widget.plot().get_xlim() == (0, 1)
+    assert widget.plot(x_range=(0.2, 0.6)).get_xlim() == (0.2, 0.6)
+    assert widget.result is result
+    for wrong in [(0.6, 0.2), (-0.1, 0.5), (0, 40)]:
+        with pytest.raises(ValueError, match="x_range"):
+            widget.plot(x_range=wrong)

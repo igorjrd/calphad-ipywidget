@@ -19,8 +19,8 @@ version requires another approach, create another backend and inject it with
 `CalphadWidget(..., backend=OtherBackend())`.
 
 `backend.supported_analyses` enables the "Calculate" button. `PycalphadBackend` handles
-`one_axis`, `scheil`, `binary` and `ternary`. The results (`StepResult` in `core/results.py`,
-`ScheilResult` in `core/solidification.py`, `DiagramResult` in `core/diagram.py`) do not
+`one_axis`, `scheil`, `binary`, `ternary` and `isopleth`. The results (`StepResult` in `core/results.py`,
+`ScheilResult` in `core/solidification.py`, `DiagramResult` in `core/diagram.py`, `IsoplethResult` in `core/isopleth.py`) do not
 depend on pycalphad: views, matplotlib plots and export use only them.
 
 ## Frontend
@@ -32,7 +32,7 @@ dependency. Node is only needed to change the frontend; the compiled bundle is v
 
 Validation lives in Python. The frontend only sends what was typed and draws the `state`.
 
-## Use of the pycalphad API (0.12.1)
+## Use of the pycalphad API (0.13.0)
 
 | API | Status | Use here |
 |---|---|---|
@@ -41,6 +41,7 @@ Validation lives in Python. The frontend only sends what was typed and draws the
 | `variables` (`get_mole_fractions`) | public | conditions and mass composition conversion |
 | `mapping.StepStrategy` | new | One Axis calculation |
 | `mapping.TielineStrategy` | new | binary diagrams and isothermal sections |
+| `mapping.IsoplethStrategy`, `variables.Component` | new in 0.13 | material to material |
 | `Workspace`, `as_property` | new, reactive API | stability check |
 | `equilibrium()` | today a layer over `Workspace` | not used |
 
@@ -67,24 +68,31 @@ Points of attention:
 3. Extracts the composition sets from each point of the lines (`strategy.zpf_lines`): phase
    mole fraction, composition (reordered to match `system.elements`) and molar mass. It does
    not use `get_data`.
-4. Checks stability (below) and hands the segments to `build_step_result`, which sorts by
+4. Checks stability if requested (below) and hands the segments to `build_step_result`, which sorts by
    temperature, names miscibility gaps (`PHASE`, `PHASE#2`) by closest composition,
    computes the mass fractions, assembles the composition of each phase (`None` where it
    does not exist) and lists the transitions.
 
 ### Metastable equilibria
 
-The results were compared with point-by-point calculations in `Workspace`. In Pb-Sn and in
-Fe-Cr-Co-Nb-Ti (`mc_fecocrnbti` database from the pycalphad tests) they agreed to about
-1e-9. In Al-Co-Cr-Ni (`alcocrni`, 15 Al, 10 Co, 20 Cr, mol %) there were differences both
-ways: at some temperatures the point calculation failed to find a phase that `StepStrategy`
-found; near 1250 K `StepStrategy` ended up metastable (about 10 to 20 J/mol above), without
-noticing a second `L12_FCC`. Increasing the point density of the global search, tightening
-the tolerance and reducing the step did not solve it.
+Every point of the mapping was compared with an independent `Workspace` equilibrium, using
+databases from the pycalphad tests at 101325 Pa: Pb-Sn (`pbsn`, 40 Sn, 300-700 K),
+Al-Co-Cr-Ni (`alcocrni`, 15 Al, 10 Co, 20 Cr, mol %, several ranges and steps between
+500 and 2500 K) and Fe-Cr-Co-Nb-Ti (`mc_fecocrnbti`, equiatomic, 600-2200 K).
 
-That is why the backend recomputes in `Workspace` the central point of each segment and
-about 20 equally spaced points, and warns when the independent Gibbs energy is more than
-1 J/mol lower. It is a sampling detector, not a correction.
+With pycalphad 0.13.0 the two agreed to better than 1e-9 (relative) at every point.
+
+With 0.12.1 they differed, both ways: at some temperatures the point calculation missed a
+phase that `StepStrategy` found (up to 7 J/mol), and near 1250 K in Al-Co-Cr-Ni
+`StepStrategy` could end up metastable (up to 46 J/mol, depending on range and step).
+
+For that reason the check is optional and off by default (`check_stability` in
+`OneAxisAnalysis`, a checkbox in the Analysis step): it took 74 to 81% of the run time in the
+three systems above. When on, the backend recomputes in `Workspace` the central point of each
+segment and about 20 equally spaced points, and warns when the independent Gibbs energy is more
+than 1 J/mol lower. It is a sampling detector, not a correction. Since 0.13.0 both methods share
+the same candidate search, so their agreement does not prove a global minimum.
+`PycalphadBackend(check_stability=False)` disables it whatever the analysis asks.
 
 ### Other axis variables (not implemented)
 
@@ -168,6 +176,24 @@ and `TernaryStrategy` names are deprecated):
 
 The plot is drawn twice, in `core/diagram.py` (matplotlib) and `diagram-chart.tsx` (SVG); the
 phase colors are duplicated (`PHASE_COLORS` and `chart.tsx`).
+
+## Material-to-material execution
+
+`backends/pycalphad_isopleth.py`, with `IsoplethStrategy`:
+
+1. Each material is a `v.Component` of 100 g (mass basis) or 1 mol of atoms (mole basis), so
+   `v.X` of component B is the mass or mole fraction of material B.
+2. The basis is completed with as many elements as needed, held at zero (`v.X(el) = 0`).
+3. The axis ends at `1 - 1e-9`. At the limit pycalphad would use (`1 - 1e-16`), the solver
+   fails with "Constraint matrix is not square" when two or more components of the basis are
+   absent (seen with 0.13.0 and `COST507`, Al-Cu to Al-Mg-Si).
+4. `get_invariant_data` raises for the whole map when a node has no segment inside the section
+   (pycalphad 0.13.0, some materials lacking elements), so it is called one node at a time.
+5. `get_zpf_data` and `get_invariant_data` give the lines; `core/isopleth.py` adds the other
+   basis of the axis and joins the repeated invariants.
+
+The tests check points of the lines against equilibria written in element mass fractions,
+without components. There is no detector of missing lines, unlike `loose_ends` in diagrams.
 
 ## Cancellation
 

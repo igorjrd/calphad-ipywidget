@@ -1,5 +1,5 @@
 /** Phase diagram in SVG: binary (temperature x composition) or ternary isothermal section. */
-import { useState } from "preact/hooks";
+import { useId, useState } from "preact/hooks";
 
 import { niceTicks, seriesStyle } from "./chart";
 import { displaySymbol } from "./elements";
@@ -31,6 +31,8 @@ export function DiagramChart(props: {
   invariants: boolean;
   names: string[];
   hidden: Set<string>;
+  /** Part of the composition axis shown in a binary; the calculation always covers 0 to 1. */
+  xRange: [number, number];
 }) {
   const { result, amount, offset, names, hidden } = props;
   const { analysis, system } = result.request;
@@ -45,6 +47,12 @@ export function DiagramChart(props: {
   const plotH = BINARY.height - BINARY.top - BINARY.bottom;
   const low = ternary ? 0 : analysis.axis!.start - offset;
   const high = ternary ? 1 : analysis.axis!.stop - offset;
+  const [first, last] = props.xRange;
+  const xPosition = (fraction: number) => BINARY.left + ((fraction - first) / (last - first)) * plotW;
+  // What falls outside the composition range is cut at the frame.
+  const clipId = useId();
+  const clip = ternary ? undefined : `url(#${clipId})`;
+  const visible = (x: number) => ternary || (x >= BINARY.left - 0.5 && x <= BINARY.left + plotW + 0.5);
   const corner = { left: (WIDTH - SIDE) / 2, bottom: TERNARY_HEIGHT - 34 };
 
   /** Screen position of a composition (fraction of each element) at a temperature. */
@@ -55,7 +63,7 @@ export function DiagramChart(props: {
       return [corner.left + (x + y / 2) * SIDE, corner.bottom - y * HEIGHT_RATIO * SIDE];
     }
     return [
-      BINARY.left + composition[i] * plotW,
+      xPosition(composition[i]),
       BINARY.top + ((high - (kelvin - offset)) / (high - low)) * plotH,
     ];
   };
@@ -83,6 +91,7 @@ export function DiagramChart(props: {
       sides.forEach((points, side) => {
         if (!shown(boundary, side)) return;
         points.forEach(([x, y], k) => {
+          if (!visible(x)) return;
           const d = Math.hypot(x - px, y - py);
           if (d < distance) {
             distance = d;
@@ -155,8 +164,11 @@ export function DiagramChart(props: {
                 </g>
               );
             })}
-            {[0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1].map((tick) => {
-              const x = BINARY.left + tick * plotW;
+            <clipPath id={clipId}>
+              <rect x={BINARY.left} y={BINARY.top} width={plotW} height={plotH} />
+            </clipPath>
+            {niceTicks(first, last, 10).map((tick) => {
+              const x = xPosition(tick);
               return (
                 <g key={`x${tick}`}>
                   <line class="pcw-grid-line" x1={x} x2={x} y1={BINARY.top} y2={BINARY.top + plotH} />
@@ -180,6 +192,7 @@ export function DiagramChart(props: {
           </g>
         )}
 
+        <g clip-path={clip}>
         {props.tielines && (
           <path
             class="pcw-tieline"
@@ -219,8 +232,9 @@ export function DiagramChart(props: {
             return <path key={index} class="pcw-invariant" d={`${path(points)}${ternary ? "Z" : ""}`} />;
           })}
 
+        </g>
         {hovered && (
-          <g>
+          <g clip-path={clip}>
             <path class="pcw-cursor" d={path([hovered.sides[0][active!.point], hovered.sides[1][active!.point]])} />
             {[0, 1].map((side) => (
               <circle

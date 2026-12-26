@@ -1,6 +1,6 @@
 """pycalphad backend. Only the ``backends/pycalphad_*`` modules import it.
 
-Surface used today (checked against the pycalphad 0.12.1 source):
+Surface used today (checked against the pycalphad 0.13.0 source):
 
 * public: ``pycalphad.Database`` and its ``elements``, ``species``, ``phases``,
   ``refstates`` and ``references`` attributes;
@@ -11,7 +11,7 @@ Surface used today (checked against the pycalphad 0.12.1 source):
 * internal: ``pycalphad.core.utils.filter_phases`` and ``unpack_species``.
 
 The Scheil analysis lives in ``pycalphad_scheil.py`` and the phase diagrams in
-``pycalphad_diagram.py``.
+``pycalphad_diagram.py``; material-to-material sections in ``pycalphad_isopleth.py``.
 """
 
 from __future__ import annotations
@@ -44,10 +44,12 @@ class _Handle:
 
 
 class PycalphadBackend:
-    supported_analyses: frozenset[str] = frozenset({"one_axis", "scheil", "binary", "ternary"})
+    supported_analyses: frozenset[str] = frozenset(
+        {"one_axis", "scheil", "binary", "ternary", "isopleth"}
+    )
 
     def __init__(self, check_stability: bool = True, properties: bool = True):
-        #: Checks result points against independently computed equilibria.
+        #: ``False`` disables the stability check even when the analysis asks for it.
         self.check_stability = check_stability
         #: Computes thermodynamic properties along the One Axis result.
         self.properties = properties
@@ -159,6 +161,10 @@ class PycalphadBackend:
                 _element_masses(handle.database, request),
                 progress,
             )
+        if request.analysis.kind == "isopleth":
+            from .pycalphad_isopleth import run_isopleth
+
+            return run_isopleth(handle.database, request, progress)
         if request.analysis.kind in DIAGRAMS:
             from .pycalphad_diagram import run_diagram
 
@@ -196,7 +202,7 @@ class PycalphadBackend:
             )
         if self.properties:
             segments = _add_activities(dbf, request, segments)
-        if self.check_stability:
+        if self.check_stability and request.analysis.check_stability:
             warnings += _check_stability(dbf, strategy, request, progress)
         return build_step_result(
             request,
@@ -345,7 +351,6 @@ def _add_activities(dbf, request: CalculationRequest, segments: list[list]) -> l
                 phase,
                 T=temperatures,
                 P=request.analysis.pressure,
-                N=1,
                 output="GM",
             ).GM.values.reshape(len(temperatures), -1)
         except (ArithmeticError, ValueError, KeyError):

@@ -7,7 +7,7 @@ It uses [pycalphad](https://pycalphad.org) as the calculation backend.
 
 The interface follows the flow **System → Analysis → Results**.
 
-Current state: system definition (database, elements, phases) and four analyses:
+Current state: system definition (database, elements, phases) and five analyses:
 
 * **One Axis:** equilibrium of an alloy as a function of temperature (pycalphad's
   `StepStrategy`), with thermodynamic properties and plots with free axes;
@@ -15,7 +15,9 @@ Current state: system definition (database, elements, phases) and four analyses:
   ([`scheil`](https://scheil.readthedocs.io) package), with equilibrium solidification as a
   reference;
 * **Binary phase diagram:** temperature x composition (pycalphad's `TielineStrategy`);
-* **Ternary phase diagram:** isothermal section (same strategy).
+* **Ternary phase diagram:** isothermal section (same strategy);
+* **Material to material:** temperature x composition of mixtures of two materials, an
+  isopleth (pycalphad's `IsoplethStrategy`).
 
 Calculations started from the widget can be cancelled (except in Google Colab, see
 [Google Colab](#google-colab)).
@@ -24,6 +26,14 @@ Calculations started from the widget can be cancelled (except in Google Colab, s
 
 The figures in this document were computed with databases of the pycalphad test suite
 (`COST507.tdb` and `pbsn.tdb`).
+
+## Installation
+
+```
+pip install calphad-ipywidget
+```
+
+Python 3.11 or newer.
 
 ## Usage
 
@@ -95,17 +105,16 @@ legend that hides series), with a data table and CSV export:
 
 Things to know:
 
-* **Time:** on the development machine, a binary alloy takes about 1 s; alloys with 4 to 5
-  elements, 45 to 50 s.
-* **Metastability warning:** `StepStrategy` may follow a metastable equilibrium without
-  noticing. The widget recomputes a sample of the points independently and warns when it
-  finds a lower energy. The check is by sampling (it can miss narrow ranges) and does not
-  fix the result. It takes about a third of the time and can be turned off:
+* **Time:** on the development machine, One Axis takes about 0.1 s for a binary alloy and
+  about 1 s for alloys with 4 to 5 elements (test databases, 10 K step).
+* **Metastability check (off by default):** `StepStrategy` may follow a metastable equilibrium
+  without noticing. Tick **Check for metastable equilibria** in the Analysis step to recompute a
+  sample of the points independently and get a warning when a lower energy is found. The check
+  is by sampling (it can miss narrow ranges), does not fix the result and makes the calculation
+  several times slower. From Python:
 
 ```python
-from calphad_ipywidget.backends.pycalphad_backend import PycalphadBackend
-
-CalphadWidget("my.tdb", backend=PycalphadBackend(check_stability=False))
+w.set_one_axis(check_stability=True)
 ```
 
 ## Properties and free axes (One Axis)
@@ -212,6 +221,7 @@ w.set_ternary(temperature=400, x_element="Cu", y_element="Mg")  # Al: bottom-lef
 result = w.run()
 
 w.plot()  # also w.plot(amount="mass", tielines=False, invariants=False)
+w.plot(x_range=(0, 0.3))  # part of the composition axis of a binary (no recalculation)
 result.boundaries  # two-phase lines; each point is a tie-line
 result.invariants  # three-phase equilibria
 result.to_dataframe()  # one row per tie-line
@@ -232,8 +242,42 @@ legend that hides phases and CSV export.
   test database for Al-Fe, excluding the redundant `B2_BCC` phase recovers the missing
   Fe-rich solidus and liquidus. The warning is a heuristic: absence of it is no proof that the
   diagram is complete.
-* **Not supported:** liquidus projections, isopleths, and systems with a different number of
+* **Not supported:** liquidus projections, and systems with a different number of
   elements than the diagram.
+
+## Material to material
+
+Temperature against the composition of mixtures of two materials, for any number of elements
+(an isopleth). Choose **Material to material** under "Analysis type", or from Python:
+
+```python
+w = CalphadWidget("steels.tdb", elements=["Fe", "Cr", "Ni"])
+w.set_isopleth(
+    balance_a="Fe",
+    material_a={"Cr": 18, "Ni": 8},  # Fe-18Cr-8Ni
+    balance_b="Ni",
+    material_b={"Cr": 20},  # Ni-20Cr
+    composition_unit="mass_percent",  # or mole_percent, mass_fraction, mole_fraction
+    temperature_unit="C",
+    start=400,
+    stop=1600,
+    step=10,
+    composition_step=1,  # % of material B
+)
+result = w.run()
+
+w.plot()  # also w.plot(amount="mole", x_range=(0, 0.3), invariants=False)
+result.lines  # each one: a phase with zero amount, the other phases, temperatures and x, w
+result.invariants
+result.to_dataframe()
+result.to_csv("section.csv")
+```
+
+The horizontal axis is the fraction of material B, in the basis in which the materials were
+given. Each element of the system must be in at least one material. A line is where its phase
+has zero amount: the phase appears on one side and is absent on the other. Unlike in a binary
+diagram, there are no tie-lines, and the regions are not labelled: hover a line to see the
+phases next to it.
 
 ## Cancelling a calculation
 
@@ -257,14 +301,10 @@ call it from scripts or tests: in a notebook it holds the kernel and the cancel 
 **Pass `background=False` when creating the widget.** Colab needs it; the default
 (`background=True`) is meant for Jupyter.
 
-Build the package, upload the `.whl` file to the session and install it:
+Install the package in the session:
 
 ```
-uv build
-```
-
-```
-%pip install calphad_ipywidget-0.1.0-py3-none-any.whl
+%pip install calphad-ipywidget
 ```
 
 ```python
@@ -314,8 +354,9 @@ npm run build
 Run the **Release** workflow (`.github/workflows/release.yaml`) from the Actions tab,
 choosing the version bump and whether it is a pre-release. Stable releases run from `main`;
 pre-releases (`X.Y.ZrcN`) run from any other branch. The workflow runs the CI, publishes to
-PyPI, commits the new version, tags it and creates the GitHub release. Do not edit the
-version by hand; while the current one has not been released, it is the one published.
+PyPI, commits the new version, tags it and creates the GitHub release. The GitHub deployment
+(environment `pypi`) links to the published version on PyPI. Do not edit the version by hand;
+while the current one has not been released, it is the one published.
 
 One-time setup, outside the repository:
 
