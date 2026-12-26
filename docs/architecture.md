@@ -32,7 +32,7 @@ dependency. Node is only needed to change the frontend; the compiled bundle is v
 
 Validation lives in Python. The frontend only sends what was typed and draws the `state`.
 
-## Use of the pycalphad API (0.12.1)
+## Use of the pycalphad API (0.13.0)
 
 | API | Status | Use here |
 |---|---|---|
@@ -74,7 +74,8 @@ Points of attention:
 
 ### Metastable equilibria
 
-The results were compared with point-by-point calculations in `Workspace`. In Pb-Sn and in
+The results were compared with point-by-point calculations in `Workspace` (measured with
+pycalphad 0.12.1). In Pb-Sn and in
 Fe-Cr-Co-Nb-Ti (`mc_fecocrnbti` database from the pycalphad tests) they agreed to about
 1e-9. In Al-Co-Cr-Ni (`alcocrni`, 15 Al, 10 Co, 20 Cr, mol %) there were differences both
 ways: at some temperatures the point calculation failed to find a phase that `StepStrategy`

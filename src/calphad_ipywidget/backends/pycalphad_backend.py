@@ -1,6 +1,6 @@
 """pycalphad backend. Only the ``backends/pycalphad_*`` modules import it.
 
-Surface used today (checked against the pycalphad 0.12.1 source):
+Surface used today (checked against the pycalphad 0.13.0 source):
 
 * public: ``pycalphad.Database`` and its ``elements``, ``species``, ``phases``,
   ``refstates`` and ``references`` attributes;
@@ -345,7 +345,6 @@ def _add_activities(dbf, request: CalculationRequest, segments: list[list]) -> l
                 phase,
                 T=temperatures,
                 P=request.analysis.pressure,
-                N=1,
                 output="GM",
             ).GM.values.reshape(len(temperatures), -1)
         except (ArithmeticError, ValueError, KeyError):
