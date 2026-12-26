@@ -7,7 +7,7 @@ It uses [pycalphad](https://pycalphad.org) as the calculation backend.
 
 The interface follows the flow **System → Analysis → Results**.
 
-Current state: system definition (database, elements, phases) and four analyses:
+Current state: system definition (database, elements, phases) and five analyses:
 
 * **One Axis:** equilibrium of an alloy as a function of temperature (pycalphad's
   `StepStrategy`), with thermodynamic properties and plots with free axes;
@@ -15,7 +15,9 @@ Current state: system definition (database, elements, phases) and four analyses:
   ([`scheil`](https://scheil.readthedocs.io) package), with equilibrium solidification as a
   reference;
 * **Binary phase diagram:** temperature x composition (pycalphad's `TielineStrategy`);
-* **Ternary phase diagram:** isothermal section (same strategy).
+* **Ternary phase diagram:** isothermal section (same strategy);
+* **Material to material:** temperature x composition of mixtures of two materials, an
+  isopleth (pycalphad's `IsoplethStrategy`).
 
 Calculations started from the widget can be cancelled (except in Google Colab, see
 [Google Colab](#google-colab)).
@@ -24,6 +26,14 @@ Calculations started from the widget can be cancelled (except in Google Colab, s
 
 The figures in this document were computed with databases of the pycalphad test suite
 (`COST507.tdb` and `pbsn.tdb`).
+
+## Installation
+
+```
+pip install calphad-ipywidget
+```
+
+Python 3.11 or newer.
 
 ## Usage
 
@@ -291,14 +301,10 @@ call it from scripts or tests: in a notebook it holds the kernel and the cancel 
 **Pass `background=False` when creating the widget.** Colab needs it; the default
 (`background=True`) is meant for Jupyter.
 
-Build the package, upload the `.whl` file to the session and install it:
+Install the package in the session:
 
 ```
-uv build
-```
-
-```
-%pip install calphad_ipywidget-0.1.0-py3-none-any.whl
+%pip install calphad-ipywidget
 ```
 
 ```python
@@ -348,8 +354,9 @@ npm run build
 Run the **Release** workflow (`.github/workflows/release.yaml`) from the Actions tab,
 choosing the version bump and whether it is a pre-release. Stable releases run from `main`;
 pre-releases (`X.Y.ZrcN`) run from any other branch. The workflow runs the CI, publishes to
-PyPI, commits the new version, tags it and creates the GitHub release. Do not edit the
-version by hand; while the current one has not been released, it is the one published.
+PyPI, commits the new version, tags it and creates the GitHub release. The GitHub deployment
+(environment `pypi`) links to the published version on PyPI. Do not edit the version by hand;
+while the current one has not been released, it is the one published.
 
 One-time setup, outside the repository:
 
